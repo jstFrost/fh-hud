@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HUD</title>
+<style>
+  @font-face { font-family:"Cinzel"; src:url("./fonts/Cinzel-Variable.ttf") format("truetype"); font-weight:400 900; font-display:swap; }
+  :root { --display:"Cinzel",Georgia,serif; --text:#f1e6c8; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:transparent; pointer-events:none; user-select:none; }
+  img { display:block; }
+
+
+  /* ===== cluster: house medal on the left, bars (health, stamina) on the right, round gauges (hunger, voice range) underneath ===== */
+  .hud { zoom:var(--hs, .78); position:absolute; left:var(--hx, 30px); top:var(--hy, 26px); transform:translateY(-10px) scale(.98); transform-origin:0 0; display:flex; flex-direction:column; align-items:flex-start; gap:4px;
+    opacity:0; transition:opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+  .hud.on { opacity:1; transform:none; }
+
+  /* medal: the house badge between two thin gilded ornaments */
+  .top { display:flex; align-items:center; gap:22px; }
+  .medal { position:relative; width:112px; height:88px; flex:none; display:grid; place-items:center; --hc:#d9bd7e; }
+  .medal .orn { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .medal .orn path { fill:none; stroke:url(#gold); stroke-width:1.2; stroke-linecap:round; }
+  .medal .orn .dia { fill:url(#gold); stroke:none; filter:drop-shadow(0 0 3px var(--hc)); }
+  .medal:before { content:""; position:absolute; left:50%; top:50%; width:114px; height:114px; margin:-57px 0 0 -57px; border-radius:50%;
+    background:radial-gradient(circle, var(--hc) 0%, transparent 66%); opacity:.22; animation:aura 4.5s ease-in-out infinite; }
+  @keyframes aura { 50% { opacity:.65; transform:scale(1.1); } }
+  .medal .c { position:relative; z-index:1; width:86px; height:86px; object-fit:contain; animation:float 6s ease-in-out infinite;
+    filter:drop-shadow(0 0 7px color-mix(in srgb, var(--hc) 55%, transparent)) drop-shadow(0 2px 3px rgba(0,0,0,.9)); }
+  @keyframes float { 50% { transform:translateY(-2px); } }
+  /* house badge smoke: the game's spiral smoke texture tinted with the house colour, drifting up behind the badge */
+  .medal .smk { position:absolute; left:50%; top:50%; width:120px; height:120px; margin:-68px 0 0 -60px; pointer-events:none; opacity:0;
+    background:var(--hc); -webkit-mask:url("./img/smoke-spiral.png") center/contain no-repeat; mask:url("./img/smoke-spiral.png") center/contain no-repeat; animation:smkrise 8s ease-out infinite; }
+  .medal .smk.s2 { width:70px; height:70px; margin:-40px 0 0 -26px; animation-delay:2.7s; animation-duration:9s; }
+  .medal .smk.s4 { width:90px; height:90px; margin:-50px 0 0 -30px; animation-delay:1.3s; animation-duration:8.5s; transform-origin:60% 60%; }
+  .medal .smk.s5 { width:76px; height:76px; margin:-44px 0 0 -58px; animation-delay:4s; animation-duration:9.5s; }
+  .medal .smk.s6 { width:96px; height:96px; margin:-56px 0 0 -40px; animation-delay:6.8s; animation-duration:11s; }
+  .medal .smk.s3 { width:80px; height:80px; margin:-46px 0 0 -52px; animation-delay:5.4s; animation-duration:10s; }
+  .medal.nohouse .smk { display:none; }   /* no house: no smoke */
+  @keyframes smkrise { 0% { opacity:0; transform:translateY(10px) scale(.6) rotate(0); } 25% { opacity:.8; } 100% { opacity:0; transform:translateY(-34px) scale(1.5) rotate(140deg); } }
+  .medal .pid { position:absolute; left:0; right:0; bottom:-13px; text-align:center; z-index:2; font:700 10px var(--display); letter-spacing:.22em; color:#eadcb8; text-shadow:0 1px 2px #000, 0 0 5px rgba(0,0,0,.9); pointer-events:none; }
+  .medal .neutral { position:relative; font:700 30px var(--display); color:#d9bd7e; }
+
+  .main { display:flex; flex-direction:column; width:260px; flex:none; padding:2px 0; }
+  .bars { display:flex; flex-direction:column; gap:18px; }
+  .row { position:relative; }
+  .row .lab { position:absolute; top:0; left:calc(var(--h) * .6); font:700 10px var(--display); letter-spacing:.2em; color:#eadcb8; text-shadow:0 1px 2px #000, 0 0 5px rgba(0,0,0,.9); }
+  .row .lab:after { content:""; display:inline-block; width:46px; height:1px; margin-left:8px; vertical-align:middle; background:linear-gradient(90deg, rgba(217,189,126,.8), transparent); }
+  .row .val { position:absolute; top:-13px; right:10px; font:600 10px var(--display); letter-spacing:.08em; color:#eadcb8; text-shadow:0 1px 2px #000, 0 0 5px rgba(0,0,0,.9); }
+
+  /* A bar built like the game's health meter (UI_BP_QuickHealthActions): gold frame (left end + tiled middle + right end),
+     black half-transparent back, progress bar filled with the game's tileable fill texture tinted by one colour. */
+  .gbar { position:relative; display:flex; align-items:center; width:100%; height:var(--h); --h:24px; --tint:#ff0000; --glow:#ff3a2a; }
+  .gbar .l, .gbar .r { position:relative; z-index:2; width:var(--h); height:var(--h); flex:none; }
+  .gbar .m { position:relative; z-index:2; flex:1; height:var(--h); background:url("./img/hp-mid.png") 0 0/auto 100% repeat-x; }
+  .gbar .box { position:absolute; z-index:1; left:calc(var(--h) * .5); right:calc(var(--h) * .55); top:calc(var(--h) * .3); bottom:calc(var(--h) * .3); background:rgba(0,0,0,.6); }
+  .gbar .halo { position:absolute; left:0; top:-30%; bottom:-30%; width:0; background:var(--glow); filter:blur(7px); opacity:.5; transition:width .35s ease; border-radius:50%; }
+  .gbar .fill { position:absolute; left:0; top:0; bottom:0; width:0; overflow:hidden; transition:width .35s ease;
+    background-color:var(--tint); background-image:url("./img/tile-fill.png"); background-size:64px 100%; background-repeat:repeat-x; background-blend-mode:multiply; }
+  .gbar .fill:before { content:""; position:absolute; left:0; right:0; top:0; height:48%; background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0)); }
+  .gbar .fill:after { content:""; position:absolute; inset:0; background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.55) 50%, transparent 62%); background-size:260px 100%; background-repeat:no-repeat;
+    mix-blend-mode:screen; animation:sheen 6s ease-in-out infinite; }
+  @keyframes sheen { 0% { background-position:-260px 0; } 55%,100% { background-position:520px 0; } }
+  .gbar .ghost { position:absolute; left:0; top:0; bottom:0; width:0; background:rgba(255,235,210,.4); transition:width 1.1s ease .35s; }
+  .gbar .ico { position:absolute; z-index:4; top:50%; left:calc(var(--h) * -.5); width:calc(var(--h) * 1.15); height:calc(var(--h) * 1.15); transform:translateY(-50%); border-radius:50%;
+    background:radial-gradient(circle at 50% 35%, #2a2118, #0b0907 75%); box-shadow:0 0 0 1.5px #b99a5e, 0 0 0 3px #060504, 0 0 9px var(--glow); display:grid; place-items:center; }
+  .gbar .ico svg { width:58%; height:58%; fill:none; stroke:var(--glow); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 3px var(--glow)); }
+  .gbar.hit .fill { animation:hitflash .5s ease-out; }
+  .gbar.hit .l, .gbar.hit .m, .gbar.hit .r { animation:shake .3s linear; }
+  @keyframes hitflash { 0% { filter:brightness(2.6) saturate(.4); } 100% { filter:none; } }
+  @keyframes shake { 20% { transform:translateX(-1.5px); } 60% { transform:translateX(1.5px); } }
+  .gbar.gain .fill { animation:gainflash .7s ease-out; }
+  @keyframes gainflash { 0% { filter:brightness(1.9); } 100% { filter:none; } }
+  .gbar .alert { position:absolute; left:0; top:-45%; bottom:-45%; width:100%; opacity:0; pointer-events:none; background:url("./img/glow-bar.png") center/100% 100% no-repeat; filter:sepia(1) saturate(7) hue-rotate(-35deg); }
+  .gbar.low .alert { animation:alert 1.1s ease-in-out infinite; }
+  .gbar.low .halo { animation:beat 1.1s ease-in-out infinite; }
+  @keyframes alert { 0%,100% { opacity:0; } 50% { opacity:.95; } }
+  @keyframes beat { 0%,100% { opacity:.35; } 50% { opacity:.95; } }
+  .health { --tint:#ff0000; --glow:#ff2a1a; }
+  .stamina { --tint:#4cc23a; --glow:#6fe05a; }
+
+  /* round gauges, placed around the game's minimap (bottom-left): hunger at the top-right of it, voice in the bottom-left corner.
+     Positions and size are fractions of the screen, like the minimap itself. */
+  .gauge { position:fixed; --rs:clamp(20px, 3.1vh, 36px); width:calc(var(--rs) * 1.7); text-align:center; --glow:#c98a3a;
+    transform:translate(-50%, calc(var(--rs) / -2)); opacity:0; transition:opacity .9s ease; }
+  body.ready .gauge { opacity:1; }
+  .gauge.hunger { left:15.6vw; top:79vh; }
+  .gauge.voice { left:2.3vw; top:95vh; --glow:#d9bd7e; }
+  .gauge .ring { position:relative; width:var(--rs); height:var(--rs); margin:0 auto; }
+  .gauge svg.r { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .gauge .track { fill:rgba(8,6,5,.78); stroke:rgba(0,0,0,.65); stroke-width:5; }
+  .gauge .rim { fill:none; stroke:#b99a5e; stroke-width:1; opacity:.9; }
+  .gauge .arc { fill:none; stroke-width:5; stroke-linecap:butt; transform:rotate(-90deg); transform-origin:26px 26px; transition:stroke-dashoffset .5s ease; filter:drop-shadow(0 0 2px color-mix(in srgb, var(--glow) 60%, transparent)); }
+  .gauge .gi { position:absolute; inset:0; display:grid; place-items:center; }
+  .gauge .gi svg { width:44%; height:44%; fill:none; stroke:var(--glow); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .gauge .gi img.eat { width:54%; height:54%; object-fit:contain; filter:drop-shadow(0 1px 1px rgba(0,0,0,.8)); }
+  .gauge .gv { font:700 calc(var(--rs) * .22) var(--display); letter-spacing:.06em; color:#fff; text-shadow:0 1px 2px #000, 0 0 4px #000; margin-top:2px; }
+  .gauge.hunger.low .ring { animation:beat2 1.1s ease-in-out infinite; }
+  @keyframes beat2 { 50% { filter:brightness(1.7) drop-shadow(0 0 6px var(--glow)); } }
+  .gauge.voice .arc.off { opacity:.18; filter:none; }
+
+  /* voice gauge while talking: icon and ring light up, a ripple leaves the ring */
+  .gauge.voice .ring { transition:filter .15s ease; }
+  .gauge.voice .gi svg { transition:stroke .15s ease, filter .15s ease; }
+  .gauge.voice.talking .ring { filter:drop-shadow(0 0 7px var(--glow)) brightness(1.25); }
+  .gauge.voice.talking .gi svg { stroke:#fff6dd; filter:drop-shadow(0 0 5px var(--glow)) drop-shadow(0 0 10px var(--glow)); }
+  .gauge.voice.talking .rim { stroke:#fff1c8; opacity:1; }
+  .gauge.voice .ring:after { content:""; position:absolute; inset:0; border-radius:50%; border:2px solid var(--glow); opacity:0; pointer-events:none; }
+  .gauge.voice.talking .ring:after { animation:ripple 1.1s ease-out infinite; }
+  @keyframes ripple { 0% { opacity:.8; transform:scale(1); } 100% { opacity:0; transform:scale(1.6); } }
+
+  /* damage vignette + particles */
+  #vig { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .6s ease;
+    background:radial-gradient(ellipse at center, transparent 52%, rgba(120,0,0,.35) 78%, rgba(170,0,0,.75) 100%); }
+  #vig.low { animation:vbeat 1.1s ease-in-out infinite; }
+  #vig.flash { opacity:1; transition:opacity .08s; }
+  @keyframes vbeat { 0%,100% { opacity:.25; } 50% { opacity:.75; } }
+
+  /* ===== spell bar (right) ===== */
+  .spells { zoom:var(--bs, 1); position:absolute; right:var(--bx, 46px); bottom:var(--by, 28px); height:76px; display:flex; align-items:center; justify-content:center; gap:2px; opacity:0; transition:opacity .5s ease; }
+  .spells.on { opacity:1; }
+  .sets { display:flex; flex-direction:column; gap:5px; margin-right:6px; }
+  .sets i { width:6px; height:6px; transform:rotate(45deg); border:1px solid rgba(217,189,126,.6); }
+  .sets i.cur { background:#f0d9a0; border-color:#fff2cf; box-shadow:0 0 5px rgba(240,217,160,.6); }
+  .sp { position:relative; width:64px; height:64px; --fc:#96cdff; --p:100%; }
+  .sp > * { position:absolute; }
+  .sp .base { inset:4px; background:#0b0907; clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  /* The game's spell diamond (UI_BP_ActionRingItem): an unfilled dark smoky diamond (UnFillColor 0.1 grey) and, above it, the meter
+     (MI_UI_ActionItemMeter, MeterTexture UI_T_spellmeter_Generic) tinted by the spell colour that fills as the spell recharges,
+     with a rippling surface. Ready = fully filled. */
+  .sp .un { inset:4px; clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background:#101010 url("./img/meter-generic.png") center/118% 118%; background-blend-mode:multiply; }
+  .sp .mt { inset:4px; clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); overflow:hidden; opacity:.95; transition:opacity .35s ease, filter .35s ease; }
+  .sp .mt i { position:absolute; left:0; right:0; bottom:0; height:var(--p); transition:height .2s linear;
+    background:var(--fc) url("./img/meter-generic.png") left -5px bottom -5px/66px 66px no-repeat; background-blend-mode:multiply; filter:brightness(1.55) saturate(1.25); animation:drift2 18s ease-in-out infinite; }
+  .sp .mt i:before { content:""; position:absolute; left:-12px; right:-12px; top:-3px; height:6px; opacity:0;
+    background:radial-gradient(circle at 6px 6px, #fff 4.4px, transparent 5px) 0 0/12px 6px repeat-x; animation:wave 1.1s linear infinite; }
+  .sp.cool .mt i:before { opacity:.9; }
+  .sp.cool .mt i:after { content:""; position:absolute; left:0; right:0; top:-1px; height:2px; background:linear-gradient(90deg, transparent, #fff, transparent); box-shadow:0 0 5px 1px #fff; }
+  @keyframes drift2 { 50% { background-position:left -2px bottom -5px; } }
+  .sp .sm1 { inset:4px; clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); pointer-events:none; background:url("./img/smoke-tile.png") 0 0/80px 80px; mix-blend-mode:soft-light; opacity:.55; animation:smk 16s linear infinite; }
+  @keyframes smk { to { background-position:80px 40px; } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .sp .d { inset:0; width:100%; height:100%; }
+  /* the icon fills like the game's: a dim glyph, and a bright liquid rising inside its shape with a rippling surface */
+  .sp .ic { left:50%; top:50%; width:40px; height:40px; transform:translate(-50%,-50%); }
+  .sp .ic .g { position:absolute; inset:0; width:100%; height:100%; filter:drop-shadow(0 1px 1px rgba(0,0,0,.9)); transition:filter .4s ease; }
+  .sp.cool .ic .g { filter:brightness(.38) drop-shadow(0 1px 1px rgba(0,0,0,.9)); }
+  .sp .ic .liq { position:absolute; inset:0; opacity:0; transition:opacity .25s ease; overflow:hidden;
+    -webkit-mask:var(--m) center/contain no-repeat; mask:var(--m) center/contain no-repeat; }
+  .sp.cool .ic .liq { opacity:1; }
+  .sp .ic .wv { position:absolute; left:0; right:0; bottom:0; height:var(--p); transition:height .2s linear;
+    background:linear-gradient(0deg, color-mix(in srgb, var(--fc) 70%, #fff), #fff 140%); }
+  .sp .ic .wv:before { content:""; position:absolute; left:-12px; right:-12px; top:-4px; height:6px;
+    background:radial-gradient(circle at 6px 6px, #fff 4.6px, transparent 5.2px) 0 0/12px 6px repeat-x; animation:wave 1.1s linear infinite; }
+  .sp .ic .wv:after { content:""; position:absolute; left:0; right:0; top:-1px; height:2px; background:linear-gradient(90deg, transparent, #fff, transparent); box-shadow:0 0 5px 1px #fff; opacity:.9; }
+  @keyframes wave { to { transform:translateX(12px); } }
+  /* the game's per-spell glow texture, tinted by family, ALWAYS above everything else so it is never hidden */
+  .sp.lit .mt { opacity:1; animation:litpulse 2.4s ease-in-out infinite; }
+  .sp.lit .sm1 { opacity:.9; }
+  .sp.lit .d { filter:drop-shadow(0 0 5px var(--fc)) drop-shadow(0 0 12px var(--fc)); }
+  @keyframes litpulse { 50% { filter:brightness(1.35); } }
+  .sp.flash .mt { animation:bgflash .8s ease-out; }
+  .sp.flash.lit .mt { animation:bgflash .8s ease-out, litpulse 2.4s ease-in-out .8s infinite; }
+  @keyframes bgflash { 0% { opacity:1; filter:brightness(2); } 100% { opacity:.95; filter:none; } }
+  .sp.flash.lit .mt { animation:bgflash .8s ease-out, litpulse 2.4s ease-in-out .8s infinite; }
+  .sp.lit .ic .g { filter:brightness(1.25) drop-shadow(0 0 5px var(--fc)) drop-shadow(0 1px 1px rgba(0,0,0,.9)); }
+  .sp .fl { z-index:4; inset:-10px; border-radius:50%; background:radial-gradient(circle, var(--fc) 0%, transparent 65%); opacity:0; pointer-events:none; mix-blend-mode:screen; }
+  .sp.flash .fl { animation:flash .65s ease-out; }
+    @keyframes flash { 0% { opacity:.95; transform:scale(.6); } 100% { opacity:0; transform:scale(1.5); } }
+  .sp .k { left:50%; top:-12px; transform:translateX(-50%); font:700 10px var(--display); color:var(--text); text-shadow:0 1px 2px #000, 0 0 4px #000; }
+  .sp .n { z-index:6; left:50%; top:auto; bottom:-13px; transform:translateX(-50%); font:700 11px var(--display); color:#f1e6c8; text-shadow:0 1px 2px #000, 0 0 4px #000; }
+  .sp.empty .d { opacity:.45; }
+  .sp.empty .k { opacity:.5; }
+
+  /* ===== flight HUD: broom icon + boost meter, where the spell bar is ===== */
+  .flight { position:absolute; right:46px; bottom:28px; height:76px; width:300px; display:flex; align-items:center; gap:8px; opacity:0; transition:opacity .4s ease; }
+  .flight.on { opacity:1; }
+  .flight .bi { width:44px; height:44px; flex:none; }
+  .flight .meter { --h:26px; --tint:#ffb300; --glow:#ffc233; flex:1; }
+  .flight.turbo .fill { filter:brightness(1.4) drop-shadow(0 0 4px #ffd24a); }
+  .flight.turbo .bi { filter:drop-shadow(0 0 6px rgba(255,236,180,.9)); }
+
+  /* spells without art of their own: two letters in the glyph's place */
+  .sp .ic .mono { position:absolute; inset:0; display:grid; place-items:center; font:700 17px var(--display); letter-spacing:.02em; color:#eadcb8; text-shadow:0 1px 2px #000, 0 0 5px rgba(0,0,0,.9); }
+  .sp.cool .ic .mono { opacity:.45; }
+  .sp .ic img.ext { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+
+  /* ===== effects. fx-full: everything. fx-normal (default): the same look without what repaints every frame
+     (background-position animations, filter pulses, drop-shadows over animated groups). fx-lite: almost still. ===== */
+  body.fx-full .hud, body.fx-full .gauge { filter:drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+  body.fx-full .spells, body.fx-full .flight { filter:drop-shadow(0 3px 6px rgba(0,0,0,.85)); }
+  body.fx-normal .gbar .fill:after, body.fx-lite .gbar .fill:after { display:none; }
+  body.fx-normal .sp .mt i, body.fx-lite .sp .mt i, body.fx-normal .sp .sm1, body.fx-lite .sp .sm1 { animation:none; }
+  body.fx-normal .sp.lit .mt { animation:litpulse2 2.4s ease-in-out infinite; }
+  @keyframes litpulse2 { 50% { opacity:.8; } }
+  body.fx-normal .medal .smk.s3, body.fx-normal .medal .smk.s5, body.fx-normal .medal .smk.s6 { display:none; }
+  body.fx-lite .medal .smk, body.fx-lite .medal:before { display:none; }
+  body.fx-lite .medal .c { animation:none; }
+  body.fx-lite .sp.lit .mt, body.fx-lite .sp .mt i:before, body.fx-lite .sp .ic .wv:before, body.fx-lite .gauge.voice.talking .ring:after { animation:none; }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7e9c4"/><stop offset=".5" stop-color="#cfb27a"/><stop offset="1" stop-color="#8c6b3e"/></linearGradient>
+    <linearGradient id="hg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a5f36"/><stop offset=".55" stop-color="#c9ad74"/><stop offset="1" stop-color="#efe0b8"/></linearGradient>
+    <linearGradient id="vg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a5f36"/><stop offset=".55" stop-color="#c9ad74"/><stop offset="1" stop-color="#efe0b8"/></linearGradient>
+  </defs></svg>
+  <div id="vig"></div>
+  <div class="flight" id="flight"><img class="bi" src="./img/broom.png" alt="" /><div class="gbar meter boost" id="boost"><img class="l" src="./img/hp-left.png" alt="" /><div class="m"></div><img class="r" src="./img/hp-right.png" alt="" /><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"></div></div></div></div>
+  <div class="spells" id="spells"></div>
+  <div class="gauge hunger" id="hunger"><div class="ring"><svg class="r" viewBox="0 0 52 52"><circle class="track" cx="26" cy="26" r="22"/><circle class="arc" id="hunger_arc" cx="26" cy="26" r="22" stroke="url(#hg)" stroke-dasharray="138.23" stroke-dashoffset="138.23"/><circle class="rim" cx="26" cy="26" r="27"/></svg><div class="gi"><img class="eat" src="./img/eat.png" alt=""/></div></div><div class="gv"></div></div>
+  <div class="gauge voice" id="voice"><div class="ring"><svg class="r" viewBox="0 0 52 52"><circle class="track" cx="26" cy="26" r="22"/><circle class="arc off" data-i="0" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-0.00"/><circle class="arc off" data-i="1" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-27.65"/><circle class="arc off" data-i="2" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-55.29"/><circle class="arc off" data-i="3" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-82.94"/><circle class="arc off" data-i="4" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-110.58"/><circle class="rim" cx="26" cy="26" r="27"/></svg><div class="gi"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></div></div><div class="gv"></div></div>
+  <div class="hud" id="hud">
+    <div class="top">
+    <div class="medal" id="crestbox"><svg class="orn" viewBox="0 0 104 124" preserveAspectRatio="none"><path d="M10 30 C2 48 2 76 10 94"/><path d="M94 30 C102 48 102 76 94 94"/><path d="M40 6 H64"/><path d="M40 118 H64"/><path class="dia" d="M52 0 L56 6 L52 12 L48 6Z"/><path class="dia" d="M52 112 L56 118 L52 124 L48 118Z"/><path class="dia" d="M6 62 L10 58 L14 62 L10 66Z"/><path class="dia" d="M90 62 L94 58 L98 62 L94 66Z"/></svg><i class="smk s1"></i><i class="smk s2"></i><i class="smk s3"></i><i class="smk s4"></i><i class="smk s5"></i><i class="smk s6"></i><div id="crest"></div><div class="pid" id="pid"></div></div>
+    <div class="main">
+      <div class="bars">
+        <div class="row"><span class="val" id="healthVal"></span><div class="gbar health" id="health"><img class="l" src="./img/hp-left.png" alt="" /><div class="m"></div><img class="r" src="./img/hp-right.png" alt="" /><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"></div><div class="alert"></div></div><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></span></div></div>
+        <div class="row"><span class="val" id="staminaVal"></span><div class="gbar stamina" id="stamina"><img class="l" src="./img/hp-left.png" alt="" /><div class="m"></div><img class="r" src="./img/hp-right.png" alt="" /><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"></div></div><span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span></div></div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const send = (n, p) => { try { callEvent(n, JSON.stringify(p || {})); } catch (_) {} };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const on = (name, fn) => window.addEventListener(name, (e) => fn(e.detail));
+const HOUSES = ["gryffindor", "slytherin", "ravenclaw", "hufflepuff"];
+const HOUSECOL = { gryffindor: "#ff6a3c", slytherin: "#3ccf8a", ravenclaw: "#4f9dff", hufflepuff: "#ffd23c" };
+let lastHouse = "∅", iconBase = "";
+const HAT = `<img class="c hat" src="./img/hogwarts-crest.png" alt=""/>`;
+const crest = (h) => HOUSES.includes(h) ? `<img class="c" src="./img/${h}.png" alt=""/>` : HAT;   // no house: the Sorting Hat
+
+// ---- bars and rings: nodes are looked up once ----
+const bar = (id) => { const el = document.getElementById(id); return { el, nodes: [...el.querySelectorAll(".fill, .ghost, .halo")] }; };
+const BARS = { health: bar("health"), stamina: bar("stamina"), boost: bar("boost") };
+const $vig = $("#vig"), $healthVal = $("#healthVal"), $staminaVal = $("#staminaVal");
+const prev = {};
+function pulse(el, key, pct) {
+  const old = prev[key];
+  // stamina changes constantly (sprint drain, regen): no hit/gain flash for it, only the health bar flashes
+  if (key !== "stamina" && old !== undefined && Math.abs(pct - old) >= 0.5) {
+    const c = pct < old ? "hit" : "gain";
+    el.classList.remove("hit", "gain"); void el.offsetWidth; el.classList.add(c);
+    setTimeout(() => el.classList.remove(c), 700);
+    if (key === "health" && pct < old) { $vig.classList.add("flash"); setTimeout(() => $vig.classList.remove("flash"), 90); }
+  }
+  prev[key] = pct;
+}
+function setBar(b, pct, key) {
+  const p = Math.max(0, Math.min(100, pct));
+  if (b.last === p) return;
+  b.last = p;
+  const w = `${p}%`;
+  for (const n of b.nodes) n.style.width = w;
+  if (key) pulse(b.el, key, p);
+}
+const RING = 2 * Math.PI * 22;
+const $hunger = $("#hunger"), $hungerArc = $("#hunger_arc"), $hungerVal = $("#hunger .gv");
+function setHunger(v) {
+  const p = Math.max(0, Math.min(100, Number(v) || 0));
+  $hungerArc.style.strokeDashoffset = String(RING * (1 - p / 100));
+  $hungerVal.textContent = `${Math.round(p)}%`;
+  pulse($hunger.querySelector(".ring"), "hunger", p);
+  $hunger.classList.toggle("low", p <= 15);
+}
+
+// ---- data from the client script: one channel per kind, each sent only when it changed ----
+on("health", (h) => {
+  if (!h) return;
+  const pct = h.max > 0 ? (h.hp / h.max) * 100 : 0;
+  setBar(BARS.health, pct, "health");
+  $healthVal.textContent = `${Math.round(h.hp)} / ${Math.round(h.max)}`;
+  const low = pct <= 25 && !h.dead;
+  BARS.health.el.classList.toggle("low", low);
+  $vig.classList.toggle("low", low);
+  $vig.style.opacity = low ? "" : (pct < 45 ? String((45 - pct) / 100) : "0");
+});
+on("stamina", (s) => {
+  const max = Number(s.max) > 0 ? Number(s.max) : 100;
+  setBar(BARS.stamina, (s.v / max) * 100, "stamina");
+  $staminaVal.textContent = `${Math.round(s.v)} / ${Math.round(max)}`;
+});
+on("hunger", (d) => setHunger(d.v));
+on("stats", (s) => {
+  s = s || {};
+  const feat = s.features || {};
+  $hunger.style.display = feat.hunger === false ? "none" : "";
+  const row = BARS.stamina.el.closest(".row"); if (row) row.style.display = feat.stamina === false ? "none" : "";
+  if (Number.isFinite(s.hunger)) setHunger(s.hunger);
+  $("#pid").textContent = s.playerId != null && s.showId !== false ? `ID ${s.playerId}` : "";
+  const house = s.house || null;
+  if (house !== lastHouse) {
+    lastHouse = house; $("#crest").innerHTML = crest(house);
+    $("#crestbox").style.setProperty("--hc", HOUSECOL[house] || "#d9bd7e"); $("#crestbox").classList.toggle("nohouse", !HOUSES.includes(house));
+  }
+  const fx = ["full", "normal", "lite"].includes(s.effects) ? s.effects : "normal";
+  document.body.classList.remove("fx-full", "fx-normal", "fx-lite"); document.body.classList.add(`fx-${fx}`);
+  iconBase = typeof s.iconBase === "string" && /^https:\/\/[^\s"'<>]{1,200}$/.test(s.iconBase) ? s.iconBase : "";
+  const l = s.layout, r = document.documentElement.style;
+  if (l && l.hud) { r.setProperty("--hx", `${l.hud.x}px`); r.setProperty("--hy", `${l.hud.y}px`); r.setProperty("--hs", String(l.hud.s)); }
+  if (l && l.bar) { r.setProperty("--bx", `${l.bar.x}px`); r.setProperty("--by", `${l.bar.y}px`); r.setProperty("--bs", String(l.bar.s)); }
+  $("#hud").classList.add("on"); document.body.classList.add("ready");
+});
+
+// voice range: 5 levels, shown in metres
+const VOICE = ["2 m", "5 m", "10 m", "25 m", "50 m"];
+const $voiceArcs = [...document.querySelectorAll("#voice .arc")], $voiceVal = $("#voice .gv");
+function renderVoice(d) {
+  const lv = Math.max(1, Math.min(VOICE.length, Number(d && d.level) || 3));
+  $voiceArcs.forEach((a) => a.classList.toggle("off", Number(a.dataset.i) >= lv));
+  $voiceVal.textContent = VOICE[lv - 1];
+}
+on("voice", renderVoice);
+on("talking", (d) => $("#voice").classList.toggle("talking", !!(d && d.on)));
+renderVoice({ level: 3 });
+
+// ---- spell bar: glyphs and the liquid-fill cooldown follow the game's own spell widgets ----
+// key -> [family, has local glyph]; spells without art get a monogram (or an icon from iconBase when the server sets one)
+const LOCAL = {"accio":["force",1],"alohomora":["essential",1],"alohomora_l2":["essential",1],"alohomora_l3":["essential",1],"arrestomomentum":["control",1],"avadakedavra":["unforgivable",1],"bombarda":["damage",1],"expulso":["damage",1],"confringo":["damage",1],"conjuration":["transfig",1],"crucio":["unforgivable",1],"depulso":["force",1],"descendo":["force",1],"diffindo":["damage",1],"disillusionment":["essential",1],"fbapparition":["essential",1],"expelliarmus":["damage",1],"flipendo":["force",1],"glacius":["control",1],"imperius":["unforgivable",1],"incendio":["damage",1],"levioso":["control",1],"lumos":["essential",1],"oppugno":["force",1],"petrificus":["control",1],"protego":["essential",1],"protegomaxima":["essential",1],"reparo":["essential",1],"revelio":["essential",1],"stupefy":["essential",1],"transformation":["control",1],"transformationoverland":["control",1],"vanishment":["transfig",1],"wingardiumleviosa":["essential",1],"wingardium":["essential",1],"confundo":["essential",0],"obliviate":["essential",0]};
+const MASK = { alohomora_l2: "alohomora", alohomora_l3: "alohomora", bombarda: "expulso", fbapparition: "disillusionment", protegomaxima: "protego", wingardiumleviosa: "wingardium" };
+const maskKey = (k) => MASK[k] || k;
+const FAMCOL = { control: "#e2b920", force: "#8a5ce0", damage: "#d83a26", unforgivable: "#2fbf72", transfig: "#8cc65a", essential: "#7fc0ee" };
+const ALIAS = { wingardiumleviosa: "wingardium", fbapparition: "disillusionment", protegomaxima: "protego", bombarda: "expulso", alohomora_l2: "alohomora", alohomora_l3: "alohomora", expectopatronum: "patronus" };
+const spellId = (k) => ALIAS[k] || k;
+// spells that stay on until stopped (Lumos, Wingardium Leviosa, Disillusionment and the vanish spell built on it)
+const SUSTAINED = new Set(["lumos", "wingardium", "disillusionment"]);
+const lit = new Set();
+let seenSpellEvents = false;
+const keyOf = (name) => String(name || "").replace(/^native:/i, "").replace(/^Spell_/i, "").toLowerCase();
+const monogram = (name) => { const w = String(name || "").replace(/^native:/i, "").replace(/^Spell_/i, "").replace(/[^A-Za-z0-9 ]/g, ""); return esc(w.slice(0, 2).replace(/^./, (c) => c.toUpperCase())); };
+const $spells = $("#spells");
+let spellSig = "", cds = {};   // cds: spell name -> { end (ms, performance clock), total (s) }
+function buildSpells(d) {
+  const sets = Array.isArray(d.sets) && d.sets.length > 1 ? d.sets : [];
+  let html = sets.length ? `<div class="sets">${sets.map((i) => `<i class="${i === d.set ? "cur" : ""}"></i>`).join("")}</div>` : "";
+  d.slots.forEach((name, i) => {
+    if (!name) { html += `<div class="sp empty"><span class="k">${(i + 1) % 10}</span><div class="base"></div><img class="d" src="./img/diamond-border.png" alt=""/></div>`; return; }
+    const k = keyOf(name), loc = LOCAL[k], mk = maskKey(k);
+    const hasMask = !!(loc && loc[1]);
+    const fam = loc ? loc[0] : "essential";
+    let ic = "";
+    if (hasMask) ic = `<div class="ic" style="--m:url(./img/spells/${mk}_m.png)"><img class="g" src="./img/spells/${k}.png" alt=""/><div class="liq"><div class="wv"></div></div></div>`;
+    else ic = `<div class="ic"><span class="mono">${monogram(name)}</span>${iconBase ? `<img class="g ext" data-src="${esc(iconBase + String(name).replace(/^native:/i, "").replace(/^Spell_/i, "") + ".webp")}" alt=""/>` : ""}</div>`;
+    html += `<div class="sp" data-n="${esc(name)}" data-k="${esc(spellId(k))}" style="--fc:${FAMCOL[fam]}"><span class="k">${(i + 1) % 10}</span><div class="base"></div><div class="un"></div><div class="mt"><i></i></div><div class="sm1"></div><img class="d" src="./img/diamond-border.png" alt=""/>${ic}<div class="fl"></div></div>`;
+  });
+  $spells.innerHTML = html;
+  $spells.querySelectorAll("img.ext").forEach((img) => { img.addEventListener("error", () => img.remove()); img.addEventListener("load", () => { const m = img.parentNode.querySelector(".mono"); if (m) m.remove(); }); img.src = img.dataset.src; });
+}
+function flashSlot(el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 700); }
+const lastStop = {};
+// real cast / stop events from the game (relayed by the client script)
+on("spellevt", (d) => {
+  d = d || {};
+  const id = spellId(String(d.name || "").toLowerCase());
+  if (!id) return;
+  seenSpellEvents = true;
+  if (d.on) {
+    if (SUSTAINED.has(id)) { if (Date.now() - (lastStop[id] || 0) < 400) return; lit.add(id); }
+    document.querySelectorAll(`.sp[data-k="${CSS.escape(id)}"]`).forEach((el) => { flashSlot(el); el.classList.toggle("lit", lit.has(id)); });
+  } else {
+    lastStop[id] = Date.now(); lit.delete(id);
+    document.querySelectorAll(`.sp[data-k="${CSS.escape(id)}"]`).forEach((el) => el.classList.remove("lit"));
+  }
+});
+
+// Cooldowns count down here: the client script sends "spell X has r of t seconds left" once, and this loop draws the fill.
+// It runs (about 20 times a second) only while something is cooling down.
+let cdRaf = 0, cdLast = 0;
+function cdFrame(now) {
+  cdRaf = 0;
+  if (now - cdLast >= 48) {
+    cdLast = now; paintCooldowns(now);
+    for (const key of Object.keys(cds)) if (cds[key].end <= now) delete cds[key];   // finished (also those with no slot on the bar)
+  }
+  if (Object.keys(cds).length) cdRaf = requestAnimationFrame(cdFrame);
+}
+function paintCooldowns(now) {
+  for (const el of $spells.querySelectorAll(".sp[data-n]")) {
+    const name = el.dataset.n, c = cds[name] || cds[name.replace(/^native:/i, "")];
+    const left = c ? (c.end - now) / 1000 : 0;
+    if (c && left > 0) {
+      el.style.setProperty("--p", `${Math.max(0, Math.min(100, (1 - left / c.total) * 100)).toFixed(1)}%`);
+      const shownSec = left >= 1 ? String(Math.ceil(left)) : "";
+      if (el._sec !== shownSec) {
+        el._sec = shownSec;
+        let n = el.querySelector(".n");
+        if (shownSec) { if (!n) { n = document.createElement("span"); n.className = "n"; el.appendChild(n); } n.textContent = shownSec; } else if (n) n.remove();
+      }
+    } else if (el.classList.contains("cool")) {
+      el.classList.remove("cool"); el._sec = ""; el.style.setProperty("--p", "100%");
+      const n = el.querySelector(".n"); if (n) n.remove();
+      el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 700);
+    }
+  }
+}
+on("spells", (d) => {
+  if (!d || !Array.isArray(d.slots)) { $spells.classList.remove("on"); spellSig = ""; cds = {}; return; }
+  const sig = JSON.stringify([d.slots, d.set, d.sets]);
+  if (sig !== spellSig) { spellSig = sig; buildSpells(d); }
+  const now = performance.now(), next = {};
+  for (const [name, c] of Object.entries(d.cd || {})) next[name] = { end: now + c.r * 1000, total: Math.max(0.1, c.t) };
+  const started = [];
+  for (const el of $spells.querySelectorAll(".sp[data-n]")) {
+    const name = el.dataset.n, c = next[name] || next[name.replace(/^native:/i, "")];
+    if (c && !el.classList.contains("cool")) { el.classList.add("cool"); started.push(el); }
+    if (!c && el.classList.contains("cool")) { el.classList.remove("cool"); el.style.setProperty("--p", "100%"); const n = el.querySelector(".n"); if (n) n.remove(); el._sec = ""; }
+  }
+  cds = next;
+  if (!seenSpellEvents) started.forEach(flashSlot);
+  paintCooldowns(now);
+  if (Object.keys(cds).length && !cdRaf) cdRaf = requestAnimationFrame(cdFrame);
+  $spells.querySelectorAll(".sp[data-k]").forEach((el) => el.classList.toggle("lit", lit.has(el.dataset.k)));
+  $spells.classList.add("on");
+});
+
+// ---- flight / broom boost ----
+const $flight = $("#flight");
+on("broom", (d) => {
+  if (!d) { $flight.classList.remove("on", "turbo"); return; }
+  setBar(BARS.boost, d.b * 100, null);
+  $flight.classList.toggle("turbo", d.t === true);
+  $flight.classList.add("on");
+});
+
+$("#crest").innerHTML = crest(null); $("#crestbox").classList.add("nohouse");
+document.body.classList.add("fx-normal");
+send("ready");
+
+if (location.hash.startsWith("#demo")) {
+  document.body.style.background = "linear-gradient(180deg,#7d7262,#3a3226)";
+  const parts = location.hash.split(":");
+  const fx = ["full", "normal", "lite"].find((f) => location.hash.includes(f)) || "normal";
+  const fire = (n, d) => window.dispatchEvent(new CustomEvent(n, { detail: d }));
+  fire("stats", { playerId: 12, hunger: 64, features: { hunger: true, stamina: true }, house: HOUSES.includes(parts[1]) ? parts[1] : "slytherin", effects: fx, showId: true });
+  fire("health", { hp: 72, max: 100, dead: false });
+  fire("stamina", { v: 85, max: 100 });
+  fire("spells", { set: 1, sets: [0, 1, 2], slots: ["Levioso", "Accio", "Confundo", "Revelio"], cd: { Revelio: { r: 5, t: 8 }, Confundo: { r: 2, t: 4 } } });
+  setTimeout(() => fire("spellevt", { name: "Lumos", on: true }), 600);
+  if (location.hash.includes("broom")) { fire("spells", null); fire("broom", { b: 0.6, t: true }); }
+}
+</script>
+</body>
+</html>
