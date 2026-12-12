@@ -1,5 +1,5 @@
 "use strict";
-// fb-hud (client): replaces the game's HUD with ours (health, stamina, hunger, house crest, spell bar, flight HUD).
+// fh-hud (client): replaces the game's HUD with ours (health, stamina, hunger, house crest, spell bar, flight HUD).
 // Every native HUD group is hidden except the ones named in keepGroups (default: the minimap).
 // The page is a pure overlay: it never takes focus, so mouse and keyboard stay with the game.
 // Work is kept small: one 100 ms loop instead of five timers, spells follow the game's own events instead of being polled,
@@ -8,8 +8,8 @@
   // Key bindings outlive their resource: drop them when it stops, or the key later errors with "The function belongs to a resource that has stopped".
   const __binds = [];
   const bindKey = (key, fn) => { const ok = Key.bind(key, fn); __binds.push([key, fn]); return ok; };
-  try { Events.on("resourceStop", (name) => { if (name !== "fb-hud") return; for (const [k, f] of __binds) { try { Key.unbind(k, f); } catch (_) { try { Key.unbind(k); } catch (__) {} } } __binds.length = 0; }); } catch (_) {}
-  const URL = "fw://resources/fb-hud/dist/index.html";
+  try { Events.on("resourceStop", (name) => { if (name !== "fh-hud") return; for (const [k, f] of __binds) { try { Key.unbind(k, f); } catch (_) { try { Key.unbind(k); } catch (__) {} } } __binds.length = 0; }); } catch (_) {}
+  const URL = "fw://resources/fh-hud/dist/index.html";
   let view = -1, ready = false, shown = false, covered = false, stats = null, lastHealth = "";
   let keep = ["minimap"];
 
@@ -29,8 +29,8 @@
   // so hiding is renewed every two seconds, and with a fast burst around mount changes.
   const hidden = new Set();
   const known = new Map(); // group -> addresses of widgets already seen
-  let sweepPausedUntil = 0;   // other scripts can pause the sweep (fb-hud:pauseSweep { ms }): hiding native pieces while the game runs an ability can cancel it
-  Events.on("fb-hud:pauseSweep", (raw) => { const ms = Number(parse(raw).ms); if (Number.isFinite(ms) && ms > 0) sweepPausedUntil = Math.max(sweepPausedUntil, Date.now() + Math.min(ms, 30000)); });
+  let sweepPausedUntil = 0;   // other scripts can pause the sweep (fh-hud:pauseSweep { ms }): hiding native pieces while the game runs an ability can cancel it
+  Events.on("fh-hud:pauseSweep", (raw) => { const ms = Number(parse(raw).ms); if (Number.isFinite(ms) && ms > 0) sweepPausedUntil = Math.max(sweepPausedUntil, Date.now() + Math.min(ms, 30000)); });
   let testNative = false, testStamina = false;   // /hudtest: switch a part off to find out what disturbs something else
   function sweep(log) {
     if (!shown || !hudApi() || testNative || Date.now() < sweepPausedUntil) return;
@@ -46,7 +46,7 @@
         } catch (_) {}
       }
       try {
-        if (fresh) { Hud.showGroup(g); Hud.hideGroup(g); if (log) console.info(`[fb-hud] ${g}: new native piece hidden`); }
+        if (fresh) { Hud.showGroup(g); Hud.hideGroup(g); if (log) console.info(`[fh-hud] ${g}: new native piece hidden`); }
         else Hud.hideGroup(g);
         hidden.add(g);
       } catch (_) {}
@@ -84,7 +84,7 @@
     if (!shown) {
       shown = true;
       if (!covered) Web.showView(view); // no focusView
-      console.info(`[fb-hud] native HUD groups: ${groups().join(", ")}`);
+      console.info(`[fh-hud] native HUD groups: ${groups().join(", ")}`);
     }
     sweep(true);
     pushAll(true);
@@ -259,7 +259,7 @@
   const ST = { value: 100, max: 100, init: false, exhausted: false, lastUse: 0, lastTick: 0, sprintOff: false, dodgeOff: false, timer: 0, pushed: -1 };
   const staminaCfg = () => (stats && stats.stamina && typeof stats.stamina === "object" ? stats.stamina : { max: 100, sprintPerSecond: 8, dodgeCost: 20, regenPerSecond: 12, regenDelaySeconds: 1, resumeAt: 20 });
   const canTellSprint = typeof LocalPlayer.isSprinting === "function";
-  if (!canTellSprint) console.warn("[fb-hud] stamina needs ArcaneMP 1.17 or newer: sprint and dodge are not limited");
+  if (!canTellSprint) console.warn("[fh-hud] stamina needs ArcaneMP 1.17 or newer: sprint and dodge are not limited");
   const sprintingNow = () => { try { return LocalPlayer.isSprinting() === true; } catch (_) { return false; } };
   function holdSprint(off) { if (ST.sprintOff === off) return; ST.sprintOff = off; try { LocalPlayer.setSprintEnabled(!off); } catch (_) {} }
   function holdDodge(off) { if (ST.dodgeOff === off) return; ST.dodgeOff = off; try { LocalPlayer.setDodgeEnabled(!off); } catch (_) {} }
@@ -318,7 +318,7 @@
   let voiceLevel = 3;
   // A ring on the ground around the player, for a few seconds after the range changes: how far people can really hear you.
   // It is a Shapes ring that follows the local player (only this player sees it), faded out and then destroyed.
-  const RING_KEY = "fb-hud:voice", RING_COLOR = { r: 0.95, g: 0.78, b: 0.4 };
+  const RING_KEY = "fh-hud:voice", RING_COLOR = { r: 0.95, g: 0.78, b: 0.4 };
   let ringTimers = [];
   function hideVoiceRing() {
     for (const t of ringTimers) clearTimeout(t);
@@ -333,7 +333,7 @@
     hideVoiceRing();
     const paint = (k) => ({ color: { ...RING_COLOR, a: 0.9 * k }, fill: { ...RING_COLOR, a: 0.1 * k } });
     try { Shapes.create(RING_KEY, { type: "ring", radius: meters * 100, attachTo: "localPlayer", ground: true, thickness: Math.max(1, Math.min(30, Number(cfg.thickness) || 4)), ...paint(1) }); }
-    catch (error) { console.error(`[fb-hud] voice ring failed: ${error && error.message}`); return; }
+    catch (error) { console.error(`[fh-hud] voice ring failed: ${error && error.message}`); return; }
     for (let i = 1; i <= steps; i++) ringTimers.push(setTimeout(() => { try { Shapes.update(RING_KEY, paint(Math.max(0.02, 1 - i / steps))); } catch (_) {} }, total - fade + (fade * i) / steps));
     ringTimers.push(setTimeout(hideVoiceRing, total + 50));
   }
@@ -342,15 +342,15 @@
     const r = VOICE_RANGES[level - 1];
     showVoiceRing(r.meters);
     toPage("voice", { level });
-    try { Events.emit("fb-hud:voiceRange", { level, name: r.name, meters: r.meters }); } catch (_) {}
-    try { Events.emitServer("fb-hud:voiceRange", JSON.stringify({ level })); } catch (_) {}
+    try { Events.emit("fh-hud:voiceRange", { level, name: r.name, meters: r.meters }); } catch (_) {}
+    try { Events.emitServer("fh-hud:voiceRange", JSON.stringify({ level })); } catch (_) {}
     try { Game.notify(`Voice: ${r.name}`); } catch (_) {}
   }
-  try { bindKey("n", () => { if (shown) setVoiceRange((voiceLevel % VOICE_RANGES.length) + 1); }); } catch (error) { console.error(`[fb-hud] cannot bind n: ${error && error.message}`); }
+  try { bindKey("n", () => { if (shown) setVoiceRange((voiceLevel % VOICE_RANGES.length) + 1); }); } catch (error) { console.error(`[fh-hud] cannot bind n: ${error && error.message}`); }
 
-  // ---- other pages: a full-screen page of ours (menu, map, inventory, wardrobe...) tells the HUD to step aside with the client event fb-hud:cover { held } ----
+  // ---- other pages: a full-screen page of ours (menu, map, inventory, wardrobe...) tells the HUD to step aside with the client event fh-hud:cover { held } ----
   // No polling: the HUD only reacts to that event. While it is covered nothing is sent to the page.
-  Events.on("fb-hud:cover", (raw) => {
+  Events.on("fh-hud:cover", (raw) => {
     const held = parse(raw).held === true;
     if (held === covered) return;
     covered = held;
@@ -364,7 +364,7 @@
 
   // ---- server events ----
   let helloTimer = 0;
-  Events.on("fb-hud:stats", (raw) => {
+  Events.on("fh-hud:stats", (raw) => {
     stats = parse(raw);
     if (Array.isArray(stats.keepGroups)) keep = stats.keepGroups.map(norm).filter(Boolean);
     if (helloTimer) { clearInterval(helloTimer); helloTimer = 0; }
@@ -379,28 +379,28 @@
   function hungerFx(on) {
     if (on === HG.on) return;
     HG.on = on;
-    if (!on) { try { Camera.removePostProcess("fb-hunger", FADE_OUT); } catch (_) {} return; }
+    if (!on) { try { Camera.removePostProcess("fh-hunger", FADE_OUT); } catch (_) {} return; }
     let names = null;
     try { names = new Set((Camera.postProcessSettings() || []).map((n) => String((n && n.name) || n))); } catch (_) {}
     const want = { ColorSaturation: 0.55, VignetteIntensity: 0.85, SceneFringeIntensity: 2.5, MotionBlurAmount: 0.6, MotionBlurMax: 40, BloomIntensity: 1.3 };
     const settings = {};
     for (const k of Object.keys(want)) if (!names || names.has(k)) settings[k] = want[k];
-    try { Camera.setPostProcess("fb-hunger", { settings, fade: FADE_IN }); } catch (error) { console.error(`[fb-hud] hunger effect failed: ${error && error.message}`); HG.on = false; }
+    try { Camera.setPostProcess("fh-hunger", { settings, fade: FADE_IN }); } catch (error) { console.error(`[fh-hud] hunger effect failed: ${error && error.message}`); HG.on = false; }
   }
   function hungerCheck() {
     const at = stats && stats.hungerCfg ? Number(stats.hungerCfg.confusionAt) : 10;
     const featured = !stats || !stats.features || stats.features.hunger !== false;
     hungerFx(!!stats && shown && featured && Number(stats.hunger) <= at);
   }
-  Events.on("fb-hud:hunger", (raw) => {
+  Events.on("fh-hud:hunger", (raw) => {
     const v = parse(raw), n = Number(v.hunger);
     if (!stats || !Number.isFinite(n)) return;
     stats.hunger = n;
     if (live()) toPage("hunger", { v: n });
     hungerCheck();
   });
-  // other scripts (through the server: fb-hud:setStamina / fb-hud:addStamina) set or add stamina
-  Events.on("fb-hud:stamina", (raw) => {
+  // other scripts (through the server: fh-hud:setStamina / fh-hud:addStamina) set or add stamina
+  Events.on("fh-hud:stamina", (raw) => {
     const v = parse(raw);
     if (Number.isFinite(Number(v.set))) ST.value = Number(v.set);
     else if (Number.isFinite(Number(v.add))) ST.value += Number(v.add);
@@ -412,7 +412,7 @@
     staminaWake();
   });
   // /hudtest native | stamina | off: turns the native-HUD hiding or the stamina holds off (and on again) for testing
-  Events.on("fb-hud:test", (raw) => {
+  Events.on("fh-hud:test", (raw) => {
     const what = String(parse(raw).what || "").toLowerCase();
     if (what === "native") { testNative = !testNative; if (testNative) releaseNative(); else sweep(true); }
     else if (what === "stamina") { testStamina = !testStamina; staminaWake(); }
@@ -421,7 +421,7 @@
     Game.notify(`[hudtest] native HUD hiding ${testNative ? "OFF" : "on"}, stamina ${testStamina ? "OFF" : "on"}`);
   });
   // /hudgroups [seconds]: writes the native HUD groups and their state to the server log now and again after N seconds (open a game page in between), to learn what changes
-  Events.on("fb-hud:groups", (raw) => {
+  Events.on("fh-hud:groups", (raw) => {
     const wait = Math.max(0, Math.min(30, Number(parse(raw).seconds) || 0));
     const dump = (label) => {
       const out = [];
@@ -432,19 +432,19 @@
         if (st && typeof st === "object") for (const [k, v] of Object.entries(st)) if (k !== "widgets") rest[k] = v;
         out.push(`${g} w=${st && Array.isArray(st.widgets) ? st.widgets.length : "?"} ${JSON.stringify(rest).slice(0, 120)}`);
       }
-      try { Events.emitServer("fb-hud:groupsDump", JSON.stringify({ label, lines: out })); } catch (_) {}
+      try { Events.emitServer("fh-hud:groupsDump", JSON.stringify({ label, lines: out })); } catch (_) {}
     };
     dump("now");
     if (wait) setTimeout(() => dump(`after ${wait}s`), wait * 1000);
     Game.notify(wait ? `[hudgroups] dump now and in ${wait}s: open the page now` : "[hudgroups] dumped");
   });
-  Events.on("fb-hud:hide", hide);
-  Events.on("resourceStop", (name) => { if (name === "fb-hud") { hungerFx(false); hide(); } });
+  Events.on("fh-hud:hide", hide);
+  Events.on("resourceStop", (name) => { if (name === "fh-hud") { hungerFx(false); hide(); } });
 
   // Ask for the data; if the server was not ready (character not chosen yet) ask again every 5 s for up to three minutes.
   let hellos = 0;
-  const hello = () => { try { Events.emitServer("fb-hud:hello", "{}"); } catch (_) {} };
+  const hello = () => { try { Events.emitServer("fh-hud:hello", "{}"); } catch (_) {} };
   hello();
   helloTimer = setInterval(() => { if (stats || ++hellos > 36) { clearInterval(helloTimer); helloTimer = 0; } else hello(); }, 5000);
-  console.info("[fb-hud] ready");
+  console.info("[fh-hud] ready");
 })();

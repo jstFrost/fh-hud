@@ -1,5 +1,5 @@
 {
-  "name": "fb-hud",
+  "name": "fh-hud",
   "version": "2.0.0",
   "author": "FrostHub",
   "description": "A standalone HUD for ArcaneMP: health, stamina, hunger, house crest, spell bar and broom boost. It needs nothing but ArcaneMP; hmp-core, hmp-houses and hmp-admin are used when present.",

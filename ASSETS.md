@@ -1,6 +1,6 @@
 # Assets
 
-The code of fb-hud is MIT (see `LICENSE`). The pictures in `dist/img` are not covered by that licence.
+The code of fh-hud is MIT (see `LICENSE`). The pictures in `dist/img` are not covered by that licence.
 
 | Files | Origin | Status |
 |---|---|---|

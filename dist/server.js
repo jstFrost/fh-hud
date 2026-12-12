@@ -1,5 +1,5 @@
 "use strict";
-// fb-hud (server): health, stamina, hunger, house crest, spell bar and flight HUD for ArcaneMP.
+// fh-hud (server): health, stamina, hunger, house crest, spell bar and flight HUD for ArcaneMP.
 // It needs nothing but ArcaneMP. Other resources are used only when they are there:
 //   hmp-core    -> one hunger value per character instead of one per account; staff by group
 //   hmp-houses  -> the house crest follows the player's house
@@ -14,9 +14,9 @@ const util = require("./lib/util.js");
 const { lower, messageOf, parsePayload, intIn, clampInt, text, createLimiter, createFiles } = util;
 
 const logger = {
-  info: (m) => console.log(`[fb-hud] ${m}`),
-  warn: (m) => console.warn(`[fb-hud] ${m}`),
-  error: (m) => console.error(`[fb-hud] ${m}`),
+  info: (m) => console.log(`[fh-hud] ${m}`),
+  warn: (m) => console.warn(`[fh-hud] ${m}`),
+  error: (m) => console.error(`[fh-hud] ${m}`),
 };
 const files = createFiles({ fs, path, logger });
 const soft = (name) => {
@@ -24,7 +24,7 @@ const soft = (name) => {
 };
 
 // ---- configuration
-const CONFIG_FILE = path.resolve(process.cwd(), process.env.FB_HUD_CONFIG || "data/fb-hud.json");
+const CONFIG_FILE = path.resolve(process.cwd(), process.env.FH_HUD_CONFIG || "data/fh-hud.json");
 const DEFAULTS = {
   keepGroups: ["MiniMap"],   // native HUD groups whose name contains one of these stay visible; everything else is hidden
   admins: [],                // accountIds that may use the test commands (hmp-core groups and hmp-admin are honoured too)
@@ -50,7 +50,7 @@ const DEFAULTS = {
     starveDamagePercent: 10, // at 0: this share of max health is taken...
     starveEverySeconds: 10,  // ...every this many seconds
     canKill: false,          // false: starving leaves you at 1 health at least
-    saveEverySeconds: 60,    // how often the values are written to data/fb-hud/players.json
+    saveEverySeconds: 60,    // how often the values are written to data/fh-hud/players.json
   },
 };
 const plain = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -117,7 +117,7 @@ function ownerOf(player) {
   return player.accountId ? { key: safeKey(`a${player.accountId}`), charId: null } : null;
 }
 
-const STORE_FILE = path.resolve(process.cwd(), "data/fb-hud/players.json");
+const STORE_FILE = path.resolve(process.cwd(), "data/fh-hud/players.json");
 let store = { version: 1, players: {} };
 try {
   const saved = files.read(STORE_FILE);
@@ -171,7 +171,7 @@ async function deliver(player) {
   };
   const json = JSON.stringify(payload);
   if (json === st.sentJson) return;
-  if (send(player, "fb-hud:stats", payload)) { st.sentJson = json; st.sent = Math.round(st.value); }
+  if (send(player, "fh-hud:stats", payload)) { st.sentJson = json; st.sent = Math.round(st.value); }
 }
 
 // `character` is the one hmp-core just loaded (its event carries it; active() may not answer yet at that moment).
@@ -191,7 +191,7 @@ async function loadState(player, character) {
       // First time under the built-in store: take over what an older version kept in the character metadata.
       const core = soft("hmp-core");
       try {
-        const saved = core && core.metadata ? await core.metadata.getCharacter(owner.charId, "fb-hud:hunger") : null;
+        const saved = core && core.metadata ? await core.metadata.getCharacter(owner.charId, "fh-hud:hunger") : null;
         if (saved && typeof saved === "object" && Number.isFinite(Number(saved.value))) value = Number(saved.value);
       } catch (_) {}
     }
@@ -214,7 +214,7 @@ function dropState(player, leaving) {
   if (st.noRecovery) { try { player.setHealthRecovery(true); } catch (_) {} }
   remember(st);
   states.delete(player.id);
-  if (!leaving) { send(player, "fb-hud:hide", {}); flushStore(); }   // a character switch is rare: write it now
+  if (!leaving) { send(player, "fh-hud:hide", {}); flushStore(); }   // a character switch is rare: write it now
 }
 
 // ---- hunger
@@ -240,10 +240,10 @@ function tell(st) {
   if (shown === st.sent) return;
   const before = st.sent;
   st.sent = shown;
-  send(st.player, "fb-hud:hunger", { hunger: shown });
+  send(st.player, "fh-hud:hunger", { hunger: shown });
   st.sentJson = "";   // the next full send must not be suppressed by an old snapshot
-  emit("fb-hud:hungerChanged", { player: st.player, value: shown, previous: before });
-  if (shown === 0) emit("fb-hud:starving", { player: st.player });
+  emit("fh-hud:hungerChanged", { player: st.player, value: shown, previous: before });
+  if (shown === 0) emit("fh-hud:starving", { player: st.player });
 }
 
 let lastTick = Date.now();
@@ -278,12 +278,12 @@ setInterval(() => {
 function setStamina(player, value) {
   const n = numeric(value);
   if (!player || !stamina.enabled || !Number.isFinite(n)) return false;
-  return send(player, "fb-hud:stamina", { set: num(n, 0, 100000, 0) });
+  return send(player, "fh-hud:stamina", { set: num(n, 0, 100000, 0) });
 }
 function addStamina(player, amount) {
   const n = numeric(amount);
   if (!player || !stamina.enabled || !Number.isFinite(n)) return false;
-  return send(player, "fb-hud:stamina", { add: num(n, -100000, 100000, 0) });
+  return send(player, "fh-hud:stamina", { add: num(n, -100000, 100000, 0) });
 }
 
 // ---- house
@@ -301,10 +301,10 @@ const getHouse = (player) => { const st = player && states.get(player.id); retur
 
 // ---- open API for other resources
 //   Exports:  setHunger addHunger getHunger setStamina addStamina setHouse getHouse getVoiceRange
-//   Events you can emit:  fb-hud:setHunger { player|playerId, value }   fb-hud:addHunger { player|playerId, amount }
-//                         fb-hud:setStamina { player|playerId, value }  fb-hud:addStamina { player|playerId, amount }
-//   Events fb-hud emits:  fb-hud:hungerChanged { player, value, previous }   fb-hud:starving { player }
-//                         fb-hud:voiceRangeChanged { player, level, meters }
+//   Events you can emit:  fh-hud:setHunger { player|playerId, value }   fh-hud:addHunger { player|playerId, amount }
+//                         fh-hud:setStamina { player|playerId, value }  fh-hud:addStamina { player|playerId, amount }
+//   Events fh-hud emits:  fh-hud:hungerChanged { player, value, previous }   fh-hud:starving { player }
+//                         fh-hud:voiceRangeChanged { player, level, meters }
 const playerFrom = (v) => {
   if (!v || typeof v !== "object") return null;
   if (v.player && typeof v.player === "object") return v.player;
@@ -312,10 +312,10 @@ const playerFrom = (v) => {
   return typeof v.emit === "function" ? v : null;
 };
 const fromEvent = (a, b, key) => (a && typeof a === "object" && !a.emit ? { player: playerFrom(a), value: a[key] !== undefined ? a[key] : a.value } : { player: playerFrom(a), value: b });
-Events.on("fb-hud:setHunger", (a, b) => { const x = fromEvent(a, b, "value"); if (x.player) setHunger(x.player, x.value); });
-Events.on("fb-hud:addHunger", (a, b) => { const x = fromEvent(a, b, "amount"); if (x.player) addHunger(x.player, x.value); });
-Events.on("fb-hud:setStamina", (a, b) => { const x = fromEvent(a, b, "value"); if (x.player) setStamina(x.player, x.value); });
-Events.on("fb-hud:addStamina", (a, b) => { const x = fromEvent(a, b, "amount"); if (x.player) addStamina(x.player, x.value); });
+Events.on("fh-hud:setHunger", (a, b) => { const x = fromEvent(a, b, "value"); if (x.player) setHunger(x.player, x.value); });
+Events.on("fh-hud:addHunger", (a, b) => { const x = fromEvent(a, b, "amount"); if (x.player) addHunger(x.player, x.value); });
+Events.on("fh-hud:setStamina", (a, b) => { const x = fromEvent(a, b, "value"); if (x.player) setStamina(x.player, x.value); });
+Events.on("fh-hud:addStamina", (a, b) => { const x = fromEvent(a, b, "amount"); if (x.player) addStamina(x.player, x.value); });
 const getVoiceRange = (player) => { const st = player && states.get(player.id); return st ? { level: st.voice, meters: VOICE_METERS[st.voice - 1] } : null; };
 try {
   Exports.register("setHunger", setHunger); Exports.register("addHunger", addHunger); Exports.register("getHunger", getHunger);
@@ -352,8 +352,8 @@ async function runCommand(player, cmd, args) {
     if (!Number.isFinite(n) || (sub !== "set" && sub !== "add")) return reply(player, "Usage: /stamina set <n> | /stamina add <n>");
     return reply(player, (sub === "set" ? setStamina(player, n) : addStamina(player, n)) ? "Done." : "Stamina is switched off.");
   }
-  if (cmd === "hudtest") return void send(player, "fb-hud:test", { what: text(args[0], 20) });
-  if (cmd === "hudgroups") return void send(player, "fb-hud:groups", { seconds: num(args[0], 0, 30, 0) });
+  if (cmd === "hudtest") return void send(player, "fh-hud:test", { what: text(args[0], 20) });
+  if (cmd === "hudgroups") return void send(player, "fh-hud:groups", { seconds: num(args[0], 0, 30, 0) });
   if (cmd === "hudhouse") {
     const target = args[1] ? allPlayers().find((p) => String(p.id) === String(args[1]).replace(/^#/, "")) : player;
     if (!target) return reply(player, `Player '${text(args[1], 30)}' not found.`);
@@ -372,7 +372,7 @@ Events.on("chatCommand", (player, _message, command, rawArgs) => {
 // ---- events from clients (all untrusted)
 const limiter = createLimiter({ limit: 30, windowMs: 3000, now: () => Date.now() });
 function onClient(name, handler, maxLength) {
-  Events.onClient(`fb-hud:${name}`, (player, raw) => {
+  Events.onClient(`fh-hud:${name}`, (player, raw) => {
     if (!player || !limiter.allow(player.id)) return;
     const payload = parsePayload(raw, maxLength);
     if (!payload) return;
@@ -392,7 +392,7 @@ onClient("voiceRange", (player, v) => {
   if (!st || level === null) return;
   if (st.voice === level) return;
   st.voice = level;
-  emit("fb-hud:voiceRangeChanged", { player, level, meters: VOICE_METERS[level - 1] });
+  emit("fh-hud:voiceRangeChanged", { player, level, meters: VOICE_METERS[level - 1] });
 }, 256);
 // Staff only: the native HUD group dump of /hudgroups. Size and line count are capped, control characters removed.
 onClient("groupsDump", async (player, v) => {
@@ -429,7 +429,7 @@ Events.on("hmp:houses:changed", (payload) => {
   for (const p of one ? [one] : allPlayers()) if (p && states.has(p.id)) queueSend(p, 0);
 });
 Events.on("resourceStop", (name) => {
-  if (name !== "fb-hud") return;
+  if (name !== "fh-hud") return;
   clearInterval(storeTimer);
   for (const st of states.values()) { remember(st); if (st.noRecovery) { try { st.player.setHealthRecovery(true); } catch (_) {} } }
   flushStore();
