@@ -12,50 +12,28 @@
   img { display:block; }
 
 
-  /* ===== cluster: house medal on the left, bars (health, stamina) on the right, round gauges (hunger, voice range) underneath ===== */
-  .hud { zoom:var(--hs, .78); position:absolute; left:var(--hx, 30px); top:var(--hy, 26px); transform:translateY(-10px) scale(.98); transform-origin:0 0; display:flex; flex-direction:column; align-items:flex-start; gap:4px;
-    opacity:0; transition:opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
-  .hud.on { opacity:1; transform:none; }
-
-  /* medal: the house badge between two thin gilded ornaments */
-  .top { display:flex; align-items:center; gap:22px; }
-  .medal { position:relative; width:112px; height:88px; flex:none; display:grid; place-items:center; --hc:#d9bd7e; }
-  .medal .orn { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-  .medal .orn path { fill:none; stroke:url(#gold); stroke-width:1.2; stroke-linecap:round; }
-  .medal .orn .dia { fill:url(#gold); stroke:none; filter:drop-shadow(0 0 3px var(--hc)); }
-  .medal:before { content:""; position:absolute; left:50%; top:50%; width:114px; height:114px; margin:-57px 0 0 -57px; border-radius:50%;
-    background:radial-gradient(circle, var(--hc) 0%, transparent 66%); opacity:.22; animation:aura 4.5s ease-in-out infinite; }
-  @keyframes aura { 50% { opacity:.65; transform:scale(1.1); } }
-  .medal .c { position:relative; z-index:1; width:86px; height:86px; object-fit:contain; animation:float 6s ease-in-out infinite;
-    filter:drop-shadow(0 0 7px color-mix(in srgb, var(--hc) 55%, transparent)) drop-shadow(0 2px 3px rgba(0,0,0,.9)); }
-  @keyframes float { 50% { transform:translateY(-2px); } }
-  /* house badge smoke: the game's spiral smoke texture tinted with the house colour, drifting up behind the badge */
-  .medal .smk { position:absolute; left:50%; top:50%; width:120px; height:120px; margin:-68px 0 0 -60px; pointer-events:none; opacity:0;
-    background:var(--hc); -webkit-mask:url("./img/smoke-spiral.png") center/contain no-repeat; mask:url("./img/smoke-spiral.png") center/contain no-repeat; animation:smkrise 8s ease-out infinite; }
-  .medal .smk.s2 { width:70px; height:70px; margin:-40px 0 0 -26px; animation-delay:2.7s; animation-duration:9s; }
-  .medal .smk.s4 { width:90px; height:90px; margin:-50px 0 0 -30px; animation-delay:1.3s; animation-duration:8.5s; transform-origin:60% 60%; }
-  .medal .smk.s5 { width:76px; height:76px; margin:-44px 0 0 -58px; animation-delay:4s; animation-duration:9.5s; }
-  .medal .smk.s6 { width:96px; height:96px; margin:-56px 0 0 -40px; animation-delay:6.8s; animation-duration:11s; }
-  .medal .smk.s3 { width:80px; height:80px; margin:-46px 0 0 -52px; animation-delay:5.4s; animation-duration:10s; }
-  .medal.nohouse .smk { display:none; }   /* no house: no smoke */
-  @keyframes smkrise { 0% { opacity:0; transform:translateY(10px) scale(.6) rotate(0); } 25% { opacity:.8; } 100% { opacity:0; transform:translateY(-34px) scale(1.5) rotate(140deg); } }
-  .medal .pid { position:absolute; left:0; right:0; bottom:-13px; text-align:center; z-index:2; font:700 10px var(--display); letter-spacing:.22em; color:#eadcb8; text-shadow:0 1px 2px #000, 0 0 5px rgba(0,0,0,.9); pointer-events:none; }
-  .medal .neutral { position:relative; font:700 30px var(--display); color:#d9bd7e; }
-
-  .main { display:flex; flex-direction:column; width:260px; flex:none; padding:2px 0; }
-  .bars { display:flex; flex-direction:column; gap:18px; }
+  /* ===== vitals (top left): the house medallion, with the health and stamina bars growing out of it to the right ===== */
+  .vitals { position:absolute; left:var(--hx, 28px); top:var(--hy, 24px); zoom:var(--hs, .95); display:flex; flex-direction:row-reverse; align-items:center;
+    opacity:0; transform:translateY(-10px); transition:opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+  .vitals.on { opacity:.92; transform:none; }
+  .bars { display:flex; flex-direction:column; align-items:flex-start; gap:3px; margin-left:-10px; }
   .row { position:relative; }
-  .row .lab { position:absolute; top:0; left:calc(var(--h) * .6); font:700 10px var(--display); letter-spacing:.2em; color:#eadcb8; text-shadow:0 1px 2px #000, 0 0 5px rgba(0,0,0,.9); }
-  .row .lab:after { content:""; display:inline-block; width:46px; height:1px; margin-left:8px; vertical-align:middle; background:linear-gradient(90deg, rgba(217,189,126,.8), transparent); }
-  .row .val { position:absolute; top:-13px; right:10px; font:600 10px var(--display); letter-spacing:.08em; color:#eadcb8; text-shadow:0 1px 2px #000, 0 0 5px rgba(0,0,0,.9); }
 
-  /* A bar built like the game's health meter (UI_BP_QuickHealthActions): gold frame (left end + tiled middle + right end),
-     black half-transparent back, progress bar filled with the game's tileable fill texture tinted by one colour. */
+  .vmed { position:relative; z-index:3; width:80px; height:80px; flex:none; display:grid; place-items:center; --hc:#d9bd7e; }
+  .vmed svg.ring { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .vmed .c { position:relative; width:50px; height:50px; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.9)); }
+  .vmed .pid { position:absolute; left:50%; bottom:-5px; transform:translateX(-50%); white-space:nowrap; font:700 9px var(--display); letter-spacing:.1em;
+    padding:1px 7px 0; background:#0f1114; border:1px solid #b99a5e; border-radius:8px; color:#f6ecd2; }
+  .vmed .pid:empty { display:none; }
+
+  /* A bar built like the game's health meter (UI_BP_QuickHealthActions): gold frame, black half-transparent back, progress bar filled
+     with the game's tileable fill texture tinted by one colour. The boost meter uses the game's frame pieces (.l .m .r); the health and
+     stamina bars draw their own pointed gold frame and fill from the medallion outwards. */
   .gbar { position:relative; display:flex; align-items:center; width:100%; height:var(--h); --h:24px; --tint:#ff0000; --glow:#ff3a2a; }
   .gbar .l, .gbar .r { position:relative; z-index:2; width:var(--h); height:var(--h); flex:none; }
   .gbar .m { position:relative; z-index:2; flex:1; height:var(--h); background:url("./img/hp-mid.png") 0 0/auto 100% repeat-x; }
   .gbar .box { position:absolute; z-index:1; left:calc(var(--h) * .5); right:calc(var(--h) * .55); top:calc(var(--h) * .3); bottom:calc(var(--h) * .3); background:rgba(0,0,0,.6); }
-  .gbar .halo { position:absolute; left:0; top:-30%; bottom:-30%; width:0; background:var(--glow); filter:blur(7px); opacity:.5; transition:width .35s ease; border-radius:50%; }
+  .gbar .halo { position:absolute; left:0; top:-30%; bottom:-30%; width:0; background:var(--glow); filter:blur(7px); opacity:.22; transition:width .35s ease; border-radius:50%; }
   .gbar .fill { position:absolute; left:0; top:0; bottom:0; width:0; overflow:hidden; transition:width .35s ease;
     background-color:var(--tint); background-image:url("./img/tile-fill.png"); background-size:64px 100%; background-repeat:repeat-x; background-blend-mode:multiply; }
   .gbar .fill:before { content:""; position:absolute; left:0; right:0; top:0; height:48%; background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0)); }
@@ -63,52 +41,50 @@
     mix-blend-mode:screen; animation:sheen 6s ease-in-out infinite; }
   @keyframes sheen { 0% { background-position:-260px 0; } 55%,100% { background-position:520px 0; } }
   .gbar .ghost { position:absolute; left:0; top:0; bottom:0; width:0; background:rgba(255,235,210,.4); transition:width 1.1s ease .35s; }
-  .gbar .ico { position:absolute; z-index:4; top:50%; left:calc(var(--h) * -.5); width:calc(var(--h) * 1.15); height:calc(var(--h) * 1.15); transform:translateY(-50%); border-radius:50%;
-    background:radial-gradient(circle at 50% 35%, #2a2118, #0b0907 75%); box-shadow:0 0 0 1.5px #b99a5e, 0 0 0 3px #060504, 0 0 9px var(--glow); display:grid; place-items:center; }
-  .gbar .ico svg { width:58%; height:58%; fill:none; stroke:var(--glow); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 3px var(--glow)); }
   .gbar.hit .fill { animation:hitflash .5s ease-out; }
-  .gbar.hit .l, .gbar.hit .m, .gbar.hit .r { animation:shake .3s linear; }
   @keyframes hitflash { 0% { filter:brightness(2.6) saturate(.4); } 100% { filter:none; } }
-  @keyframes shake { 20% { transform:translateX(-1.5px); } 60% { transform:translateX(1.5px); } }
   .gbar.gain .fill { animation:gainflash .7s ease-out; }
   @keyframes gainflash { 0% { filter:brightness(1.9); } 100% { filter:none; } }
-  .gbar .alert { position:absolute; left:0; top:-45%; bottom:-45%; width:100%; opacity:0; pointer-events:none; background:url("./img/glow-bar.png") center/100% 100% no-repeat; filter:sepia(1) saturate(7) hue-rotate(-35deg); }
+  .gbar .alert { position:absolute; left:0; top:0; bottom:0; width:100%; opacity:0; pointer-events:none; background:url("./img/glow-bar.png") center/100% 100% no-repeat; filter:sepia(1) saturate(7) hue-rotate(-35deg); }
   .gbar.low .alert { animation:alert 1.1s ease-in-out infinite; }
-  .gbar.low .halo { animation:beat 1.1s ease-in-out infinite; }
   @keyframes alert { 0%,100% { opacity:0; } 50% { opacity:.95; } }
-  @keyframes beat { 0%,100% { opacity:.35; } 50% { opacity:.95; } }
-  .health { --tint:#ff0000; --glow:#ff2a1a; }
-  .stamina { --tint:#4cc23a; --glow:#6fe05a; }
 
-  /* round gauges, placed around the game's minimap (bottom-left): hunger at the top-right of it, voice in the bottom-left corner.
-     Positions and size are fractions of the screen, like the minimap itself. */
-  .gauge { position:fixed; --rs:clamp(20px, 3.1vh, 36px); width:calc(var(--rs) * 1.7); text-align:center; --glow:#c98a3a;
-    transform:translate(-50%, calc(var(--rs) / -2)); opacity:0; transition:opacity .9s ease; }
-  body.ready .gauge { opacity:1; }
-  .gauge.hunger { left:15.6vw; top:79vh; }
-  .gauge.voice { left:2.3vw; top:95vh; --glow:#d9bd7e; }
-  .gauge .ring { position:relative; width:var(--rs); height:var(--rs); margin:0 auto; }
-  .gauge svg.r { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-  .gauge .track { fill:rgba(8,6,5,.78); stroke:rgba(0,0,0,.65); stroke-width:5; }
-  .gauge .rim { fill:none; stroke:#b99a5e; stroke-width:1; opacity:.9; }
-  .gauge .arc { fill:none; stroke-width:5; stroke-linecap:butt; transform:rotate(-90deg); transform-origin:26px 26px; transition:stroke-dashoffset .5s ease; filter:drop-shadow(0 0 2px color-mix(in srgb, var(--glow) 60%, transparent)); }
-  .gauge .gi { position:absolute; inset:0; display:grid; place-items:center; }
-  .gauge .gi svg { width:44%; height:44%; fill:none; stroke:var(--glow); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  .gauge .gi img.eat { width:54%; height:54%; object-fit:contain; filter:drop-shadow(0 1px 1px rgba(0,0,0,.8)); }
-  .gauge .gv { font:700 calc(var(--rs) * .22) var(--display); letter-spacing:.06em; color:#fff; text-shadow:0 1px 2px #000, 0 0 4px #000; margin-top:2px; }
-  .gauge.hunger.low .ring { animation:beat2 1.1s ease-in-out infinite; }
-  @keyframes beat2 { 50% { filter:brightness(1.7) drop-shadow(0 0 6px var(--glow)); } }
-  .gauge.voice .arc.off { opacity:.18; filter:none; }
+  .vitals .gbar { width:236px; --h:17px; background:linear-gradient(180deg,#fff3c9 0%,#dfc17b 28%,#7d5c2b 55%,#e9cf8d 76%,#5a3f1c 100%);
+    clip-path:polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); }
+  .vitals .gbar .box { left:0; right:1.5px; top:1.5px; bottom:1.5px; background:#120d09; clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
+  .vitals .gbar .fill:before { height:38%; background:linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0)); }
+  /* still bars behind glass: a crisp reflection above, a thin one below, a touch of rim light (empty part included) */
+  /* the colour itself drifts, very slowly: it moves by one tile of texture (transform only), so it loops unseen */
+  .vitals .gbar .fill { background:none; }
+  .vitals .gbar .fill:before, .vitals .gbar .fill:after { display:none; }
+  .vitals .gbar .fill i { position:absolute; top:0; bottom:0; left:-64px; right:0; background-color:var(--tint); background-image:url("./img/tile-fill.png"); background-size:64px 100%;
+    background-blend-mode:multiply; will-change:transform; animation:drift-fill 14s linear infinite; }
+  .vitals .gbar .fill i:before { content:""; position:absolute; left:0; right:0; top:0; height:38%; background:linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0)); }
+  @keyframes drift-fill { from { transform:translateX(0); } to { transform:translateX(64px); } }
+  body.fx-lite .vitals .gbar .fill i { animation:none; }
+  .vitals .gbar .fill { filter:brightness(1.25) saturate(1.2); }
+  .vitals .gbar .box:after { content:""; position:absolute; z-index:2; inset:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);
+    background:linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.2) 34%, rgba(255,255,255,0) 36%, rgba(255,255,255,0) 80%, rgba(255,255,255,.18) 100%); }
+  .vitals .gbar.hit { animation:jolt .3s linear; }
+  @keyframes jolt { 20% { translate:-1.5px 0; } 60% { translate:1.5px 0; } }
+  .vitals .gbar.health { --tint:#c11f18; --glow:#d8483c; }
+  .vitals .gbar.stamina { width:160px; --h:12px; --tint:#4f9a3c; --glow:#86c873; }
+  .vitals .gbar.mana { width:198px; --h:12px; --tint:#2f78d0; --glow:#7fb8ff; }
+  /* a spell was refused: the mana bar says why */
+  .vitals .gbar.mana.deny { animation:jolt .3s linear 2; filter:drop-shadow(0 0 6px #7fb8ff) brightness(1.5); }
 
-  /* voice gauge while talking: icon and ring light up, a ripple leaves the ring */
-  .gauge.voice .ring { transition:filter .15s ease; }
-  .gauge.voice .gi svg { transition:stroke .15s ease, filter .15s ease; }
-  .gauge.voice.talking .ring { filter:drop-shadow(0 0 7px var(--glow)) brightness(1.25); }
-  .gauge.voice.talking .gi svg { stroke:#fff6dd; filter:drop-shadow(0 0 5px var(--glow)) drop-shadow(0 0 10px var(--glow)); }
-  .gauge.voice.talking .rim { stroke:#fff1c8; opacity:1; }
-  .gauge.voice .ring:after { content:""; position:absolute; inset:0; border-radius:50%; border:2px solid var(--glow); opacity:0; pointer-events:none; }
-  .gauge.voice.talking .ring:after { animation:ripple 1.1s ease-out infinite; }
-  @keyframes ripple { 0% { opacity:.8; transform:scale(1); } 100% { opacity:0; transform:scale(1.6); } }
+  /* ===== needs and voice (bottom left, beside the game's minimap): one tiny capsule each, stacked ===== */
+  .needs { position:fixed; left:5px; bottom:4px; zoom:var(--ks, 1); display:flex; flex-direction:column; align-items:flex-start; gap:5px; opacity:0; transition:opacity .9s ease; }
+  body.ready .needs { opacity:1; }
+  .gauge { display:flex; align-items:center; gap:4px; min-width:50px; height:14px; padding:0 7px 0 5px; background:rgba(12,13,15,.9); border:1px solid #b99a5e; border-radius:999px;
+    transition:box-shadow .15s ease, border-color .15s ease; }
+  .gauge svg { width:9px; height:9px; fill:none; stroke:#dfc17b; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .gauge img.eat { width:10px; height:10px; object-fit:contain; }
+  .gauge.thirst svg { stroke:#8fc7ef; }
+  .gauge .gv { font:700 9px/1 var(--display); letter-spacing:.02em; color:#fff; text-shadow:0 1px 2px #000; }
+  .gauge.low { border-color:#ff8a4a; box-shadow:0 0 7px #c9602a; animation:need 1.1s ease-in-out infinite; }
+  @keyframes need { 50% { box-shadow:0 0 12px #ff8a4a; } }
+  .gauge.voice.talking { border-color:#fff1c8; box-shadow:0 0 7px #dfc17b; }
 
   /* damage vignette + particles */
   #vig { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .6s ease;
@@ -117,8 +93,8 @@
   #vig.flash { opacity:1; transition:opacity .08s; }
   @keyframes vbeat { 0%,100% { opacity:.25; } 50% { opacity:.75; } }
 
-  /* ===== spell bar (right) ===== */
-  .spells { zoom:var(--bs, 1); position:absolute; right:var(--bx, 46px); bottom:var(--by, 28px); height:76px; display:flex; align-items:center; justify-content:center; gap:2px; opacity:0; transition:opacity .5s ease; }
+  /* ===== spell bar (bottom right) ===== */
+  .spells { position:absolute; right:var(--bx, 46px); bottom:var(--by, 28px); transform:scale(var(--bs, .86)); transform-origin:100% 100%; height:76px; display:flex; align-items:center; justify-content:center; gap:7px; opacity:0; transition:opacity .5s ease; }
   .spells.on { opacity:1; }
   .sets { display:flex; flex-direction:column; gap:5px; margin-right:6px; }
   .sets i { width:6px; height:6px; transform:rotate(45deg); border:1px solid rgba(217,189,126,.6); }
@@ -132,7 +108,7 @@
   .sp .un { inset:4px; clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background:#101010 url("./img/meter-generic.png") center/118% 118%; background-blend-mode:multiply; }
   .sp .mt { inset:4px; clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); overflow:hidden; opacity:.95; transition:opacity .35s ease, filter .35s ease; }
   .sp .mt i { position:absolute; left:0; right:0; bottom:0; height:var(--p); transition:height .2s linear;
-    background:var(--fc) url("./img/meter-generic.png") left -5px bottom -5px/66px 66px no-repeat; background-blend-mode:multiply; filter:brightness(1.55) saturate(1.25); animation:drift2 18s ease-in-out infinite; }
+    background:var(--fc) url("./img/meter-generic.png") left -5px bottom -5px/66px 66px no-repeat; background-blend-mode:multiply; filter:brightness(1.12) saturate(.92); animation:drift2 18s ease-in-out infinite; }
   .sp .mt i:before { content:""; position:absolute; left:-12px; right:-12px; top:-3px; height:6px; opacity:0;
     background:radial-gradient(circle at 6px 6px, #fff 4.4px, transparent 5px) 0 0/12px 6px repeat-x; animation:wave 1.1s linear infinite; }
   .sp.cool .mt i:before { opacity:.9; }
@@ -141,7 +117,7 @@
   .sp .sm1 { inset:4px; clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); pointer-events:none; background:url("./img/smoke-tile.png") 0 0/80px 80px; mix-blend-mode:soft-light; opacity:.55; animation:smk 16s linear infinite; }
   @keyframes smk { to { background-position:80px 40px; } }
   @keyframes spin { to { transform:rotate(360deg); } }
-  .sp .d { inset:0; width:100%; height:100%; }
+  .sp .d { inset:0; width:100%; height:100%; filter:drop-shadow(0 2px 3px rgba(0,0,0,.8)); }
   /* the icon fills like the game's: a dim glyph, and a bright liquid rising inside its shape with a rippling surface */
   .sp .ic { left:50%; top:50%; width:40px; height:40px; transform:translate(-50%,-50%); }
   .sp .ic .g { position:absolute; inset:0; width:100%; height:100%; filter:drop-shadow(0 1px 1px rgba(0,0,0,.9)); transition:filter .4s ease; }
@@ -168,13 +144,13 @@
   .sp .fl { z-index:4; inset:-10px; border-radius:50%; background:radial-gradient(circle, var(--fc) 0%, transparent 65%); opacity:0; pointer-events:none; mix-blend-mode:screen; }
   .sp.flash .fl { animation:flash .65s ease-out; }
     @keyframes flash { 0% { opacity:.95; transform:scale(.6); } 100% { opacity:0; transform:scale(1.5); } }
-  .sp .k { left:50%; top:-12px; transform:translateX(-50%); font:700 10px var(--display); color:var(--text); text-shadow:0 1px 2px #000, 0 0 4px #000; }
+  .sp .k { left:50%; top:-15px; transform:translateX(-50%); font:700 13px var(--display); color:var(--text); text-shadow:0 1px 2px #000, 0 0 4px #000; }
   .sp .n { z-index:6; left:50%; top:auto; bottom:-13px; transform:translateX(-50%); font:700 11px var(--display); color:#f1e6c8; text-shadow:0 1px 2px #000, 0 0 4px #000; }
   .sp.empty .d { opacity:.45; }
   .sp.empty .k { opacity:.5; }
 
   /* ===== flight HUD: broom icon + boost meter, where the spell bar is ===== */
-  .flight { position:absolute; right:46px; bottom:28px; height:76px; width:300px; display:flex; align-items:center; gap:8px; opacity:0; transition:opacity .4s ease; }
+  .flight { position:absolute; right:var(--bx, 46px); bottom:var(--by, 28px); height:76px; width:300px; display:flex; align-items:center; gap:8px; opacity:0; transition:opacity .4s ease; }
   .flight.on { opacity:1; }
   .flight .bi { width:44px; height:44px; flex:none; }
   .flight .meter { --h:26px; --tint:#ffb300; --glow:#ffc233; flex:1; }
@@ -188,39 +164,34 @@
 
   /* ===== effects. fx-full: everything. fx-normal (default): the same look without what repaints every frame
      (background-position animations, filter pulses, drop-shadows over animated groups). fx-lite: almost still. ===== */
-  body.fx-full .hud, body.fx-full .gauge { filter:drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+  body.fx-full .vitals, body.fx-full .needs { filter:drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
   body.fx-full .spells, body.fx-full .flight { filter:drop-shadow(0 3px 6px rgba(0,0,0,.85)); }
-  body.fx-normal .gbar .fill:after, body.fx-lite .gbar .fill:after { display:none; }
+  body.fx-normal .meter .fill:after, body.fx-lite .gbar .fill:after { display:none; }
   body.fx-normal .sp .mt i, body.fx-lite .sp .mt i, body.fx-normal .sp .sm1, body.fx-lite .sp .sm1 { animation:none; }
   body.fx-normal .sp.lit .mt { animation:litpulse2 2.4s ease-in-out infinite; }
   @keyframes litpulse2 { 50% { opacity:.8; } }
-  body.fx-normal .medal .smk.s3, body.fx-normal .medal .smk.s5, body.fx-normal .medal .smk.s6 { display:none; }
-  body.fx-lite .medal .smk, body.fx-lite .medal:before { display:none; }
-  body.fx-lite .medal .c { animation:none; }
-  body.fx-lite .sp.lit .mt, body.fx-lite .sp .mt i:before, body.fx-lite .sp .ic .wv:before, body.fx-lite .gauge.voice.talking .ring:after { animation:none; }
+  body.fx-lite .sp.lit .mt, body.fx-lite .sp .mt i:before, body.fx-lite .sp .ic .wv:before, body.fx-lite .gauge.low { animation:none; }
 </style>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7e9c4"/><stop offset=".5" stop-color="#cfb27a"/><stop offset="1" stop-color="#8c6b3e"/></linearGradient>
-    <linearGradient id="hg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a5f36"/><stop offset=".55" stop-color="#c9ad74"/><stop offset="1" stop-color="#efe0b8"/></linearGradient>
-    <linearGradient id="vg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a5f36"/><stop offset=".55" stop-color="#c9ad74"/><stop offset="1" stop-color="#efe0b8"/></linearGradient>
   </defs></svg>
   <div id="vig"></div>
   <div class="flight" id="flight"><img class="bi" src="./img/broom.png" alt="" /><div class="gbar meter boost" id="boost"><img class="l" src="./img/hp-left.png" alt="" /><div class="m"></div><img class="r" src="./img/hp-right.png" alt="" /><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"></div></div></div></div>
   <div class="spells" id="spells"></div>
-  <div class="gauge hunger" id="hunger"><div class="ring"><svg class="r" viewBox="0 0 52 52"><circle class="track" cx="26" cy="26" r="22"/><circle class="arc" id="hunger_arc" cx="26" cy="26" r="22" stroke="url(#hg)" stroke-dasharray="138.23" stroke-dashoffset="138.23"/><circle class="rim" cx="26" cy="26" r="27"/></svg><div class="gi"><img class="eat" src="./img/eat.png" alt=""/></div></div><div class="gv"></div></div>
-  <div class="gauge voice" id="voice"><div class="ring"><svg class="r" viewBox="0 0 52 52"><circle class="track" cx="26" cy="26" r="22"/><circle class="arc off" data-i="0" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-0.00"/><circle class="arc off" data-i="1" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-27.65"/><circle class="arc off" data-i="2" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-55.29"/><circle class="arc off" data-i="3" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-82.94"/><circle class="arc off" data-i="4" cx="26" cy="26" r="22" stroke="url(#vg)" stroke-dasharray="23.65 114.58" stroke-dashoffset="-110.58"/><circle class="rim" cx="26" cy="26" r="27"/></svg><div class="gi"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></div></div><div class="gv"></div></div>
-  <div class="hud" id="hud">
-    <div class="top">
-    <div class="medal" id="crestbox"><svg class="orn" viewBox="0 0 104 124" preserveAspectRatio="none"><path d="M10 30 C2 48 2 76 10 94"/><path d="M94 30 C102 48 102 76 94 94"/><path d="M40 6 H64"/><path d="M40 118 H64"/><path class="dia" d="M52 0 L56 6 L52 12 L48 6Z"/><path class="dia" d="M52 112 L56 118 L52 124 L48 118Z"/><path class="dia" d="M6 62 L10 58 L14 62 L10 66Z"/><path class="dia" d="M90 62 L94 58 L98 62 L94 66Z"/></svg><i class="smk s1"></i><i class="smk s2"></i><i class="smk s3"></i><i class="smk s4"></i><i class="smk s5"></i><i class="smk s6"></i><div id="crest"></div><div class="pid" id="pid"></div></div>
-    <div class="main">
-      <div class="bars">
-        <div class="row"><span class="val" id="healthVal"></span><div class="gbar health" id="health"><img class="l" src="./img/hp-left.png" alt="" /><div class="m"></div><img class="r" src="./img/hp-right.png" alt="" /><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"></div><div class="alert"></div></div><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></span></div></div>
-        <div class="row"><span class="val" id="staminaVal"></span><div class="gbar stamina" id="stamina"><img class="l" src="./img/hp-left.png" alt="" /><div class="m"></div><img class="r" src="./img/hp-right.png" alt="" /><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"></div></div><span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span></div></div>
-      </div>
+  <div class="needs">
+    <div class="gauge thirst" id="thirst"><svg viewBox="0 0 24 24"><path d="M12 3s-6.500 7.200-6.500 11.500a6.500 6.500 0 0 0 13 0C18.500 10.200 12 3 12 3z"/></svg><div class="gv"></div></div>
+    <div class="gauge hunger" id="hunger"><img class="eat" src="./img/eat.png" alt=""/><div class="gv"></div></div>
+    <div class="gauge voice" id="voice"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><div class="gv"></div></div>
+  </div>
+  <div class="vitals" id="hud">
+    <div class="bars">
+      <div class="row"><div class="gbar health" id="health"><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"><i></i></div><div class="alert"></div></div></div></div>
+      <div class="row"><div class="gbar mana" id="mana"><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"><i></i></div></div></div></div>
+      <div class="row"><div class="gbar stamina" id="stamina"><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"><i></i></div></div></div></div>
     </div>
-    </div>
+    <div class="vmed" id="crestbox"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" style="fill:url(#gold)"/><circle cx="60" cy="60" r="53.5" style="fill:#0f1114"/><circle cx="60" cy="60" r="50" style="fill:none;stroke:url(#gold);stroke-width:3;stroke-dasharray:1.3 3"/><circle cx="60" cy="60" r="46" style="fill:var(--hc)"/><circle cx="60" cy="60" r="43.5" style="fill:#0f1114;fill-opacity:.82"/></svg><div id="crest"></div><div class="pid" id="pid"></div></div>
   </div>
 
 <script>
@@ -237,8 +208,8 @@ const crest = (h) => HOUSES.includes(h) ? `<img class="c" src="./img/${h}.png" a
 
 // ---- bars and rings: nodes are looked up once ----
 const bar = (id) => { const el = document.getElementById(id); return { el, nodes: [...el.querySelectorAll(".fill, .ghost, .halo")] }; };
-const BARS = { health: bar("health"), stamina: bar("stamina"), boost: bar("boost") };
-const $vig = $("#vig"), $healthVal = $("#healthVal"), $staminaVal = $("#staminaVal");
+const BARS = { health: bar("health"), stamina: bar("stamina"), mana: bar("mana"), boost: bar("boost") };
+const $vig = $("#vig");
 const prev = {};
 function pulse(el, key, pct) {
   const old = prev[key];
@@ -259,14 +230,12 @@ function setBar(b, pct, key) {
   for (const n of b.nodes) n.style.width = w;
   if (key) pulse(b.el, key, p);
 }
-const RING = 2 * Math.PI * 22;
-const $hunger = $("#hunger"), $hungerArc = $("#hunger_arc"), $hungerVal = $("#hunger .gv");
-function setHunger(v) {
+const need = (id) => ({ el: document.getElementById(id), val: document.querySelector(`#${id} .gv`) });
+const NEEDS = { hunger: need("hunger"), thirst: need("thirst") };
+function setNeed(name, v) {
   const p = Math.max(0, Math.min(100, Number(v) || 0));
-  $hungerArc.style.strokeDashoffset = String(RING * (1 - p / 100));
-  $hungerVal.textContent = `${Math.round(p)}%`;
-  pulse($hunger.querySelector(".ring"), "hunger", p);
-  $hunger.classList.toggle("low", p <= 15);
+  NEEDS[name].val.textContent = `${Math.round(p)}%`;
+  NEEDS[name].el.classList.toggle("low", p <= 15);
 }
 
 // ---- data from the client script: one channel per kind, each sent only when it changed ----
@@ -274,7 +243,6 @@ on("health", (h) => {
   if (!h) return;
   const pct = h.max > 0 ? (h.hp / h.max) * 100 : 0;
   setBar(BARS.health, pct, "health");
-  $healthVal.textContent = `${Math.round(h.hp)} / ${Math.round(h.max)}`;
   const low = pct <= 25 && !h.dead;
   BARS.health.el.classList.toggle("low", low);
   $vig.classList.toggle("low", low);
@@ -283,20 +251,26 @@ on("health", (h) => {
 on("stamina", (s) => {
   const max = Number(s.max) > 0 ? Number(s.max) : 100;
   setBar(BARS.stamina, (s.v / max) * 100, "stamina");
-  $staminaVal.textContent = `${Math.round(s.v)} / ${Math.round(max)}`;
 });
-on("hunger", (d) => setHunger(d.v));
+on("mana", (m) => setBar(BARS.mana, (m.v / (Number(m.max) > 0 ? Number(m.max) : 100)) * 100, null));
+on("manaLow", () => {
+  const el = BARS.mana.el;
+  el.classList.remove("deny"); void el.offsetWidth; el.classList.add("deny");
+  setTimeout(() => el.classList.remove("deny"), 650);
+});
+on("hunger", (d) => setNeed("hunger", d.v));
+on("thirst", (d) => setNeed("thirst", d.v));
 on("stats", (s) => {
   s = s || {};
   const feat = s.features || {};
-  $hunger.style.display = feat.hunger === false ? "none" : "";
-  const row = BARS.stamina.el.closest(".row"); if (row) row.style.display = feat.stamina === false ? "none" : "";
-  if (Number.isFinite(s.hunger)) setHunger(s.hunger);
+  for (const name of Object.keys(NEEDS)) NEEDS[name].el.style.display = feat[name] === false ? "none" : "";
+  for (const name of ["stamina", "mana"]) { const row = BARS[name].el.closest(".row"); if (row) row.style.display = feat[name] === false ? "none" : ""; }
+  for (const name of Object.keys(NEEDS)) if (Number.isFinite(s[name])) setNeed(name, s[name]);
   $("#pid").textContent = s.playerId != null && s.showId !== false ? `ID ${s.playerId}` : "";
   const house = s.house || null;
   if (house !== lastHouse) {
     lastHouse = house; $("#crest").innerHTML = crest(house);
-    $("#crestbox").style.setProperty("--hc", HOUSECOL[house] || "#d9bd7e"); $("#crestbox").classList.toggle("nohouse", !HOUSES.includes(house));
+    $("#crestbox").style.setProperty("--hc", HOUSECOL[house] || "#d9bd7e");
   }
   const fx = ["full", "normal", "lite"].includes(s.effects) ? s.effects : "normal";
   document.body.classList.remove("fx-full", "fx-normal", "fx-lite"); document.body.classList.add(`fx-${fx}`);
@@ -309,10 +283,9 @@ on("stats", (s) => {
 
 // voice range: 5 levels, shown in metres
 const VOICE = ["2 m", "5 m", "10 m", "25 m", "50 m"];
-const $voiceArcs = [...document.querySelectorAll("#voice .arc")], $voiceVal = $("#voice .gv");
+const $voiceVal = $("#voice .gv");
 function renderVoice(d) {
   const lv = Math.max(1, Math.min(VOICE.length, Number(d && d.level) || 3));
-  $voiceArcs.forEach((a) => a.classList.toggle("off", Number(a.dataset.i) >= lv));
   $voiceVal.textContent = VOICE[lv - 1];
 }
 on("voice", renderVoice);
@@ -427,7 +400,10 @@ on("broom", (d) => {
   $flight.classList.add("on");
 });
 
-$("#crest").innerHTML = crest(null); $("#crestbox").classList.add("nohouse");
+$("#crest").innerHTML = crest(null);
+// the capsules keep their size in proportion to the game's minimap, which grows with the screen
+const fit = () => document.documentElement.style.setProperty("--ks", String(Math.max(.8, Math.min(1.6, window.innerHeight / 900))));
+window.addEventListener("resize", fit); fit();
 document.body.classList.add("fx-normal");
 send("ready");
 
@@ -436,9 +412,10 @@ if (location.hash.startsWith("#demo")) {
   const parts = location.hash.split(":");
   const fx = ["full", "normal", "lite"].find((f) => location.hash.includes(f)) || "normal";
   const fire = (n, d) => window.dispatchEvent(new CustomEvent(n, { detail: d }));
-  fire("stats", { playerId: 12, hunger: 64, features: { hunger: true, stamina: true }, house: HOUSES.includes(parts[1]) ? parts[1] : "slytherin", effects: fx, showId: true });
+  fire("stats", { playerId: 12, hunger: 64, thirst: 12, features: { hunger: true, thirst: true, stamina: true }, house: HOUSES.includes(parts[1]) ? parts[1] : "slytherin", effects: fx, showId: true });
   fire("health", { hp: 72, max: 100, dead: false });
   fire("stamina", { v: 85, max: 100 });
+  fire("mana", { v: 55, max: 100 });
   fire("spells", { set: 1, sets: [0, 1, 2], slots: ["Levioso", "Accio", "Confundo", "Revelio"], cd: { Revelio: { r: 5, t: 8 }, Confundo: { r: 2, t: 4 } } });
   setTimeout(() => fire("spellevt", { name: "Lumos", on: true }), 600);
   if (location.hash.includes("broom")) { fire("spells", null); fire("broom", { b: 0.6, t: true }); }

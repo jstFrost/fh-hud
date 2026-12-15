@@ -1,6 +1,6 @@
 "use strict";
-// fh-hud (client): replaces the game's HUD with ours (health, stamina, hunger, house crest, spell bar, flight HUD).
-// Every native HUD group is hidden except the ones named in keepGroups (default: the minimap).
+// fh-hud (client): replaces the game's HUD with ours (health, stamina, mana, hunger, thirst, house crest, spell bar, flight HUD).
+// Every native HUD group is hidden unless the server config switches it on ("native", or the older keepGroups; default: the minimap).
 // The page is a pure overlay: it never takes focus, so mouse and keyboard stay with the game.
 // Work is kept small: one 100 ms loop instead of five timers, spells follow the game's own events instead of being polled,
 // cooldowns count down inside the page, and each kind of data goes to the page on its own channel only when it changed.
@@ -12,6 +12,7 @@
   const URL = "fw://resources/fh-hud/dist/index.html";
   let view = -1, ready = false, shown = false, covered = false, stats = null, lastHealth = "";
   let keep = ["minimap"];
+  let native = {};   // group name (normalised) -> true: leave it to the game, false: hide it
 
   const parse = (raw) => {
     if (typeof raw !== "string") return raw && typeof raw === "object" ? raw : {};
@@ -19,7 +20,7 @@
   };
   const hudApi = () => typeof Hud === "object" && Hud && typeof Hud.groups === "function" && typeof Hud.hideGroup === "function";
   const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
-  const kept = (g) => keep.some((k) => norm(g).includes(k));
+  const kept = (g) => (Object.prototype.hasOwnProperty.call(native, norm(g)) ? native[norm(g)] === true : keep.some((k) => norm(g).includes(k)));
   const groups = () => { try { return Hud.groups() || []; } catch (_) { return []; } };
   const live = () => shown && ready && view >= 0 && !covered;    // the page exists and is on screen
   const toPage = (name, data) => { if (view >= 0 && ready) { try { Web.emit(view, name, data); } catch (_) {} } };
@@ -58,6 +59,32 @@
     hidden.clear();
     known.clear();
   }
+  // ---- nametags and broom crosshair: ArcaneMP's own switches. Changed only when the config asks for something other than
+  // the default, and put back to what they were when the HUD goes away.
+  let extraUndo = [];
+  function applyExtras() {
+    if (extraUndo.length) return;
+    const tags = stats && stats.nametags && typeof stats.nametags === "object" ? stats.nametags : {};
+    const change = (label, ns, set, get, value) => {
+      try {
+        if (!ns || typeof ns[set] !== "function") return console.warn(`[fh-hud] ${label}: not available in this ArcaneMP version`);
+        const before = typeof ns[get] === "function" ? ns[get]() === true : !value;
+        if (before === value) return;
+        ns[set](value);
+        extraUndo.push(() => ns[set](before));
+      } catch (error) { console.error(`[fh-hud] ${label} failed: ${error && error.message}`); }
+    };
+    const tagApi = typeof Nametags === "object" ? Nametags : null;
+    if (tags.visible === false) change("nametags.visible", tagApi, "setVisible", "isVisible", false);
+    if (tags.health === false) change("nametags.health", tagApi, "setHealthVisible", "isHealthVisible", false);
+    if (tags.self === true) change("nametags.self", tagApi, "setSelfVisible", "isSelfVisible", true);
+    if (stats && stats.broomCrosshair === true) change("broomCrosshair", typeof Camera === "object" ? Camera : null, "setBroomCrosshair", "getBroomCrosshair", true);
+  }
+  function releaseExtras() {
+    for (const undo of extraUndo) { try { undo(); } catch (_) {} }
+    extraUndo = [];
+  }
+
   let burstTimer = 0, burstUntil = 0;
   function startBurst() {
     burstUntil = Date.now() + 3000;
@@ -76,7 +103,7 @@
   function pushAll(force) {
     if (!live()) return;
     toPage("stats", pageStats());
-    pushHealth(force); pushStamina(true); pushSpells(true); pushBroom(true);
+    pushHealth(force); pushStamina(true); pushMana(true); pushSpells(true); pushBroom(true);
     toPage("voice", { level: voiceLevel });
   }
   function show() {
@@ -86,6 +113,7 @@
       if (!covered) Web.showView(view); // no focusView
       console.info(`[fh-hud] native HUD groups: ${groups().join(", ")}`);
     }
+    applyExtras();
     sweep(true);
     pushAll(true);
   }
@@ -94,15 +122,17 @@
     covered = false;
     try { LocalPlayer.setSprintEnabled(true); LocalPlayer.setDodgeEnabled(true); } catch (_) {}
     ST.sprintOff = false; ST.dodgeOff = false; ST.exhausted = false; staminaStop();
+    manaRelease();
     hideVoiceRing();
     if (view >= 0) Web.hideView(view);
     releaseNative();
+    releaseExtras();
   }
   // What the page needs besides the live numbers.
   function pageStats() {
     const s = stats || {};
     return {
-      hunger: Number(s.hunger), features: s.features || {}, playerId: s.playerId, showId: s.showId !== false, house: s.house || null,
+      hunger: Number(s.hunger), thirst: Number(s.thirst), features: s.features || {}, playerId: s.playerId, showId: s.showId !== false, house: s.house || null,
       effects: s.effects || "normal", iconBase: s.iconBase || "", layout: s.layout || null,
     };
   }
@@ -312,6 +342,94 @@
     if (!ST.timer) { ST.lastTick = Date.now(); ST.timer = setInterval(staminaTick, 100); }
   });
 
+  // ---- mana ----
+  // Each listed spell costs mana; what is not listed (the basic cast, Protego) is free. A spell that costs more than what is left
+  // is refused by the game itself (Spells.blockCasts, ArcaneMP 1.18): it does not fire and plays the failed cast.
+  // Like stamina it is run by the player's own client: a soft limit, not an anti-cheat.
+  const MN = { value: 100, init: false, lastUse: 0, lastTick: 0, timer: 0, pushed: -1, blocked: "", lit: new Set(), stopped: {} };
+  const SUSTAINED = ["lumos", "wingardium", "disillusionment"];   // stay on until cast again: putting one out is free and never refused
+  const manaCfg = () => (stats && stats.mana && typeof stats.mana === "object" ? stats.mana : {});
+  const manaMax = () => Number(manaCfg().max) || 100;
+  const canBlock = () => typeof Spells === "object" && !!Spells && typeof Spells.blockCasts === "function";
+  if (!canBlock()) console.warn("[fh-hud] mana needs ArcaneMP 1.18 or newer: spells are not limited");
+  const manaOn = () => shown && !!stats && canBlock() && manaCfg().enabled !== false;
+  // What a cast is called: the spell's folder-and-record name, or the id of a spell defined by a script.
+  const castName = (path) => {
+    const object = String(path || "").split(/[./]/).pop() || "";
+    return object.replace(/^DA_/i, "").replace(/SpellRecord(DH)?$/i, "").toLowerCase();
+  };
+  const costTable = () => new Map(Object.entries(parse(manaCfg().costs)).map(([name, cost]) => [name.toLowerCase(), [name, Number(cost) || 0]]));
+  function manaRelease() {
+    if (MN.timer) { clearInterval(MN.timer); MN.timer = 0; }
+    if (MN.blocked) { MN.blocked = ""; try { Spells.unblockCasts(); } catch (_) {} }
+  }
+  function pushMana(force) {
+    if (!live()) return;
+    const v = Math.round(MN.value * 2) / 2;
+    if (!force && v === MN.pushed) return;
+    MN.pushed = v;
+    toPage("mana", { v: MN.value, max: manaMax() });
+  }
+  // Refuses every spell that now costs too much. Called only when something changed; the game is told only when the list did.
+  function manaApply() {
+    MN.value = Math.max(0, Math.min(manaMax(), MN.value));
+    pushMana(false);
+    if (!manaOn()) return manaRelease();
+    const list = [];
+    for (const [key, [name, cost]] of costTable()) {
+      if (cost > MN.value && !MN.lit.has(key)) list.push(name, `DA_${name}SpellRecord`, `DA_${name}SpellRecordDH`);
+    }
+    const sig = list.join(",");
+    if (sig === MN.blocked) return;
+    try { if (list.length) Spells.blockCasts(list, { fizzle: true }); else Spells.unblockCasts(); MN.blocked = sig; }
+    catch (error) { console.error(`[fh-hud] mana block failed: ${error && error.message}`); }
+  }
+  function manaTick() {
+    const cfg = manaCfg(), now = Date.now();
+    const dt = Math.max(0, Math.min(0.5, (now - MN.lastTick) / 1000));
+    MN.lastTick = now;
+    if (manaOn() && now - MN.lastUse >= (Number(cfg.regenDelaySeconds) || 0) * 1000) MN.value += (Number(cfg.regenPerSecond) || 0) * dt;
+    manaApply();
+    if (MN.value >= manaMax() && MN.timer) { clearInterval(MN.timer); MN.timer = 0; }
+  }
+  // The timer only runs while the mana is below full.
+  function manaWake() {
+    if (!MN.init && stats) { MN.init = true; MN.value = manaMax(); }
+    manaApply();
+    if (manaOn() && !MN.timer && MN.value < manaMax()) { MN.lastTick = Date.now(); MN.timer = setInterval(manaTick, 100); }
+  }
+  try {
+    Events.on("localSpellCast", (path) => {
+      if (!manaOn()) return;
+      const key = castName(path), entry = costTable().get(key);
+      if (!entry) return;
+      if (SUSTAINED.includes(key)) {
+        // the recast that puts it out: already on, or reported just after the game said it stopped
+        if (MN.lit.has(key) || Date.now() - (MN.stopped[key] || 0) < 400) return;
+        MN.lit.add(key);
+      }
+      MN.value -= entry[1];
+      MN.lastUse = Date.now();
+      manaWake();
+    });
+    Events.on("localSpellStopped", (path) => {
+      const key = castName(path);
+      if (!MN.lit.delete(key)) return;
+      MN.stopped[key] = Date.now();
+      manaWake();
+    });
+    Events.on("localSpellCastBlocked", () => { if (MN.blocked && live()) toPage("manaLow", {}); });
+  } catch (_) {}
+  // other scripts (through the server: fh-hud:setMana / fh-hud:addMana) set or add mana
+  Events.on("fh-hud:mana", (raw) => {
+    const v = parse(raw);
+    if (Number.isFinite(Number(v.set))) MN.value = Number(v.set);
+    else if (Number.isFinite(Number(v.add))) MN.value += Number(v.add);
+    else return;
+    MN.init = true;
+    manaWake();
+  });
+
   // ---- voice range: N cycles 2 / 5 / 10 / 25 / 50 m. Shown by the HUD, announced to other scripts. ----
   // Nothing in the game's voice API sets a range yet, so this only emits the events; when one exists, hook it in setVoiceRange.
   const VOICE_RANGES = [2, 5, 10, 25, 50].map((m) => ({ name: `${m} m`, meters: m }));
@@ -355,7 +473,7 @@
     if (held === covered) return;
     covered = held;
     if (!shown || view < 0) return;
-    try { if (held) Web.hideView(view); else { Web.showView(view); pushAll(true); } } catch (_) {}
+    try { if (held) Web.hideView(view); else { Web.showView(view); pushAll(true); sweep(false); } } catch (_) {}
   });
 
   // ---- voice: the voice gauge lights up while the local player talks (client events voiceStart / voiceStop) ----
@@ -367,11 +485,14 @@
   Events.on("fh-hud:stats", (raw) => {
     stats = parse(raw);
     if (Array.isArray(stats.keepGroups)) keep = stats.keepGroups.map(norm).filter(Boolean);
+    native = {};
+    for (const [g, on] of Object.entries(parse(stats.native))) native[norm(g)] = on === true;
     if (helloTimer) { clearInterval(helloTimer); helloTimer = 0; }
     show();
     toPage("stats", pageStats());
     hungerCheck();
     staminaWake();
+    manaWake();
   });
   // hunger comes from the server; at or below confusionAt the screen gets a dizzy, washed-out look
   const HG = { on: false };
@@ -388,15 +509,26 @@
     try { Camera.setPostProcess("fh-hunger", { settings, fade: FADE_IN }); } catch (error) { console.error(`[fh-hud] hunger effect failed: ${error && error.message}`); HG.on = false; }
   }
   function hungerCheck() {
-    const at = stats && stats.hungerCfg ? Number(stats.hungerCfg.confusionAt) : 10;
-    const featured = !stats || !stats.features || stats.features.hunger !== false;
-    hungerFx(!!stats && shown && featured && Number(stats.hunger) <= at);
+    // hunger or thirst, whichever is at or below its own threshold
+    const low = (name) => {
+      const cfg = stats && stats[`${name}Cfg`];
+      const featured = !stats || !stats.features || stats.features[name] !== false;
+      return featured && Number(stats[name]) <= (cfg ? Number(cfg.confusionAt) : 10);
+    };
+    hungerFx(!!stats && shown && (low("hunger") || low("thirst")));
   }
   Events.on("fh-hud:hunger", (raw) => {
     const v = parse(raw), n = Number(v.hunger);
     if (!stats || !Number.isFinite(n)) return;
     stats.hunger = n;
     if (live()) toPage("hunger", { v: n });
+    hungerCheck();
+  });
+  Events.on("fh-hud:thirst", (raw) => {
+    const v = parse(raw), n = Number(v.thirst);
+    if (!stats || !Number.isFinite(n)) return;
+    stats.thirst = n;
+    if (live()) toPage("thirst", { v: n });
     hungerCheck();
   });
   // other scripts (through the server: fh-hud:setStamina / fh-hud:addStamina) set or add stamina

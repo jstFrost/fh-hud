@@ -1,10 +1,13 @@
 # fh-hud
 
-A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothing but ArcaneMP (1.17 or newer). It replaces the game's HUD (the minimap stays) with:
+> **Status: pre-release (0.5.0).** It runs on a live server but is not finished: config keys and layout can still change
+> before 1.0, and not everything has been tested in every situation. Feedback is welcome.
 
-- **Health** and **stamina** bars, a **hunger** gauge and a **voice range** gauge (2 / 5 / 10 / 25 / 50 m, key `N`).
+A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothing but ArcaneMP (1.17 or newer). It replaces the game's HUD (the minimap stays, and every native element can be switched back on in the config) with:
+
+- **Health** and **stamina** bars, **hunger** and **thirst** capsules and a **voice range** capsule (2 / 5 / 10 / 25 / 50 m, key `N`).
 - A **ring on the ground** around the player for a few seconds whenever the voice range changes, so everyone sees how far they can really be heard (only the player who pressed `N` sees it).
-- The player's **house crest** (with house-coloured smoke) and **player id**; a neutral crest when there is no house.
+- The player's **house crest** (in a medallion beside the health and stamina bars) and **player id**; a neutral crest when there is no house.
 - A **spell bar** (the game's four diamonds, with the set marker) with cooldowns that fill like the game's own, and sustained-spell highlighting.
 - A **flight HUD** with the boost meter while mounted.
 
@@ -29,13 +32,15 @@ Used **when they are running** (never required):
 
 ```jsonc
 {
-  "keepGroups": ["MiniMap"],            // native HUD groups that stay visible
+  "native": { "Minimap": true, "Reticles": false, "NPCHealthMeter": false },   // the game's HUD elements, see "Native HUD elements"
+  "nametags": { "visible": true, "health": true, "self": false },              // ArcaneMP's nametags over heads
+  "broomCrosshair": false,              // ArcaneMP's crosshair while riding a broom
   "admins": ["<accountId>"],            // who may use the test commands (see "Staff")
   "effects": "normal",                  // "full" | "normal" | "lite", see "Performance"
   "showPlayerId": true,
   "voiceRing": { "enabled": true, "seconds": 4, "thickness": 4 },   // the ground ring after N: seconds 1-15, line thickness 1-30
   "iconBase": "",                       // optional https:// prefix for icons of spells without art: <iconBase><SpellName>.webp
-  "layout": { "hud": { "x": 30, "y": 26, "s": 0.78 }, "bar": { "x": 46, "y": 28, "s": 1 } },
+  "layout": { "hud": { "x": 28, "y": 24, "s": 0.95 }, "bar": { "x": 46, "y": 28, "s": 0.86 } },
   "stamina": { "enabled": true, "max": 100, "sprintPerSecond": 8, "dodgeCost": 20, "regenPerSecond": 12, "regenDelaySeconds": 1, "resumeAt": 20 },
   "hunger":  { "enabled": true, "hours": 4, "confusionAt": 10, "starveDamagePercent": 10, "starveEverySeconds": 10, "canKill": false, "saveEverySeconds": 60 }
 }
@@ -47,8 +52,9 @@ Set `stamina.enabled` or `hunger.enabled` to `false` to switch a system (and its
 
 | Option | Meaning |
 |---|---|
-| `keepGroups` | native HUD groups that stay visible; the minimap is `MiniMap`. Every other native group is hidden. Use `/hudgroups` to list the names. |
-| `layout.hud` | the health / stamina / hunger / voice cluster: `x`, `y` pixels from the top-left corner, `s` scale |
+| `native`, `nametags`, `broomCrosshair` | the game's and ArcaneMP's own elements, see below |
+| `keepGroups` | older form, still read: groups whose name contains one of these stay visible. A key in `native` wins over it. |
+| `layout.hud` | health / stamina and the house medallion: `x`, `y` pixels from the top-left corner, `s` scale |
 | `layout.bar` | the spell bar: `x`, `y` pixels from the bottom-right corner, `s` scale |
 | `stamina.max` | size of the bar |
 | `stamina.sprintPerSecond` / `dodgeCost` | what sprinting (per second) and each dodge take |
@@ -63,9 +69,86 @@ Set `stamina.enabled` or `hunger.enabled` to `false` to switch a system (and its
 
 The voice ranges (2 / 5 / 10 / 25 / 50 m) and the key `N` are fixed in the code; other scripts can read the choice with `getVoiceRange` or the event below.
 
+## Native HUD elements
+
+`native` has one switch per HUD group of the game. `true` leaves the element to the game (the player's own HUD settings still apply), `false` hides it. The defaults are everything `false` except `Minimap`; a key you leave out keeps its default. Names are not case sensitive, and the server log warns about a name it does not know. A config written by this version lists every key; in an older one, add the `native` section by hand.
+
+The descriptions come from the game's group names: check in game the ones that matter to you (`/hudtest native` shows everything at once, `/hudgroups` lists the groups in the server log).
+
+| Key | Element |
+|---|---|
+| **Aiming and combat** | |
+| `Reticles` | crosshair |
+| `LockonReticle` | lock-on marker on a target |
+| `NPCHealthMeter` | health bar of enemies |
+| `BossHealthMeter` | boss / duel opponent health bar |
+| `DamageIndicatorPanel` | damage indicator |
+| `CombatParry` | parry warning |
+| `CombatBreakout` | breakout prompt |
+| `ComboHud` | combo counter |
+| `ComboHelper` | combo hints |
+| `FinisherMeter` | finisher meter |
+| `DuelTechniques` | duelling feats |
+| `AncientMagicHud` | ancient magic meter |
+| **Spells and items** | |
+| `ActionRing` | spell diamond (gamepad layout) |
+| `PCActionRing` | spell diamond (keyboard layout); fh-hud already draws its own |
+| `QuickItemHud` | quick item slot |
+| `QuickHealthActions` | healing potion shortcut |
+| **Exploring and interacting** | |
+| `Minimap` | minimap (**on by default**) |
+| `Beacons` | quest and waypoint markers in the world |
+| `Interaction` | interaction prompts |
+| `LookAtWidget` | label of what you look at |
+| `HintHud` | hints |
+| `NoFlyHud` | no-fly zone warning |
+| `NoDismountIcon` | cannot-dismount icon |
+| **Notifications** | |
+| `NotificationPanel` | notifications |
+| `TextNotificationPanel` | text notifications |
+| `SpecialItemNotification` | special item found |
+| `SilverItemNotification` | rare item found |
+| `NewZoneNotification` | new area name |
+| `OutofAreaNotification` | leaving the area |
+| `OwlMailNotification` | owl mail arrived |
+| `UnreadMailIcon` | unread mail icon |
+| `CompanionLevelNotification` | companion level up |
+| `ChallengeUnlock` | challenge unlocked |
+| `FastTravelUnlock` | fast travel point unlocked |
+| `MissionBanner` | mission banner |
+| `Callouts` | callouts |
+| `ErrorMessage` | error messages |
+| `Autosave` | autosave icon |
+| `XpMeter` | experience bar |
+| **Activities** | |
+| `BroomHud` | broom HUD; fh-hud already draws a boost meter |
+| `MountHud` | mount HUD |
+| `BeastCapture` | beast capture |
+| `CreatureNurturingHud` | beast care |
+| `BrewingHud` | potion brewing |
+| `ChallengeHud` | challenges |
+| `FightClubHud` | duelling club |
+| `VaseCounter` | collection counter |
+| `WantedHud` | wanted level |
+
+ArcaneMP has its own switches, outside the game's groups:
+
+| Key | Default | Element |
+|---|---|---|
+| `nametags.visible` | `true` | names (and bars) over players' heads |
+| `nametags.health` | `true` | only the health bar under the names |
+| `nametags.self` | `false` | your own nametag |
+| `broomCrosshair` | `false` | a crosshair while riding a broom (the game shows none in flight) |
+
+The nametag keys can only hide on top of what the server allows: what another resource hid with `player.setNametagVisible(false)` or `setNametagHealthVisible(false)` stays hidden.
+
+Everything goes back to how it was when the resource stops or the character is unloaded.
+
+**Not controllable from here:** enemy damage numbers, target highlights and the target's name have no group or per-server switch of their own that we know of. They exist only in the player's own game settings (`Settings.setHud`), which fh-hud does not overwrite.
+
 ## Staff
 
-Test commands: `/hunger [set|add <n>]`, `/stamina set|add <n>`, `/hudhouse <house|none> [player id]`, `/hudtest native|stamina|off`, `/hudgroups [seconds]`.
+Test commands: `/hunger [set|add <n>]`, `/thirst [set|add <n>]`, `/stamina set|add <n>`, `/hudhouse <house|none> [player id]`, `/hudtest native|stamina|off`, `/hudgroups [seconds]`.
 Allowed: accountIds in `admins` (the server log prints your accountId when you are refused), the hmp-core group `adminGroup` (default `admin`, grade 1), or the `admin.environment` permission of hmp-admin.
 
 ## API for other resources
@@ -79,6 +162,10 @@ hud.getVoiceRange(player);                                                      
 ```
 
 Every setter returns `true` or `false`; anything that is not a finite number (`null`, `""`, `NaN`, text) is refused instead of being read as 0.
+
+Thirst works like hunger (`setThirst` / `addThirst` / `getThirst`, events `fh-hud:setThirst`, `fh-hud:addThirst`, `fh-hud:thirstChanged`, `fh-hud:dehydrated`; settings in `thirst`, 3 hours from full to empty).
+
+Mana is run by the client like stamina: each spell in `mana.costs` takes mana and is refused (`Spells.blockCasts`) when there is not enough; unlisted spells are free. `setMana` / `addMana`, events `fh-hud:setMana` / `fh-hud:addMana`, staff command `/mana set|add <n>`.
 
 Server events you can emit (`player` or `playerId`): `fh-hud:setHunger` / `fh-hud:addHunger` (`value` / `amount`), `fh-hud:setStamina` / `fh-hud:addStamina`.
 Server events fh-hud emits: `fh-hud:hungerChanged { player, value, previous }`, `fh-hud:starving { player }`, `fh-hud:voiceRangeChanged { player, level, meters }`.
@@ -96,6 +183,75 @@ function eat(player) { hud.addHunger(player, 25); }
 // react to the HUD
 Events.on("fh-hud:starving", ({ player }) => player.sendChat("Your stomach growls."));
 Events.on("fh-hud:voiceRangeChanged", ({ player, level, meters }) => { /* e.g. scale your voice-chat radius */ });
+```
+
+## Events and exports (reference)
+
+Everything another script can call, send or listen to. `player` is the server's player object.
+
+### Exports
+
+`Imports.get("fh-hud")`. Every setter returns `true` or `false`, and refuses anything that is not a finite number.
+
+| Call | Does |
+| --- | --- |
+| `setHunger(player, 0-100)` / `addHunger(player, n)` / `getHunger(player)` | hunger gauge (100 = full); `get` returns `null` before the player is in |
+| `setThirst(player, 0-100)` / `addThirst(player, n)` / `getThirst(player)` | thirst gauge |
+| `setStamina(player, n)` / `addStamina(player, n)` | stamina; run by the player's client, so this sends it the new value (`false` when `stamina.enabled` is off) |
+| `setMana(player, n)` / `addMana(player, n)` | mana (client side too; `false` when `mana.enabled` is off) |
+| `setHouse(player, "gryffindor" \| "slytherin" \| "ravenclaw" \| "hufflepuff" \| null)` / `getHouse(player)` | the crest |
+| `getVoiceRange(player)` | `{ level: 1-5, meters }`, or `null` |
+
+### Server events you can send
+
+Instead of the export, `Events.emit` works too. Pass `{ player, value }` / `{ player, amount }`, or `(player, number)`; `playerId` instead of `player` is accepted.
+
+| Event | Payload |
+| --- | --- |
+| `fh-hud:setHunger`, `fh-hud:setThirst`, `fh-hud:setStamina`, `fh-hud:setMana` | `{ player, value }` |
+| `fh-hud:addHunger`, `fh-hud:addThirst`, `fh-hud:addStamina`, `fh-hud:addMana` | `{ player, amount }` (negative takes away) |
+
+### Server events you can listen to
+
+| Event | Payload | When |
+| --- | --- | --- |
+| `fh-hud:hungerChanged` | `{ player, value, previous }` | the shown (rounded) hunger value changed, by your call or by time passing |
+| `fh-hud:starving` | `{ player }` | the shown hunger value just reached 0 (starvation damage follows, see `hunger`) |
+| `fh-hud:thirstChanged` | `{ player, value, previous }` | the shown thirst value changed |
+| `fh-hud:dehydrated` | `{ player }` | the shown thirst value just reached 0 |
+| `fh-hud:voiceRangeChanged` | `{ player, level, meters }` | the player pressed `N` |
+
+### Client events (for pages and client scripts)
+
+| Event | Payload | Use |
+| --- | --- | --- |
+| `fh-hud:cover` | `{ held }` (JSON string) | `true` hides the HUD while a full-screen page is open, `false` shows it again |
+| `fh-hud:pauseSweep` | `{ ms }` (JSON string) | stop re-hiding the game's own HUD pieces for a while, e.g. while an ability runs |
+
+### Recipes: food, drink and effects
+
+```js
+const hud = Imports.get("fh-hud");
+
+// 1. food from any system: eating gives hunger, a drink gives thirst
+hud.addHunger(player, 25);
+hud.addThirst(player, 30);
+
+// 2. with fh-inventory, put the food in its "food" list instead; it calls these for you
+//    and plays the eating animation (see the fh-inventory README)
+
+// 3. poison, a bad meal, a hangover: take it away
+hud.addHunger(player, -20);
+
+// 4. react to the gauges
+Events.on("fh-hud:starving", ({ player }) => player.sendChat("Your stomach growls."));
+Events.on("fh-hud:dehydrated", ({ player }) => player.sendChat("Your mouth is dry."));
+Events.on("fh-hud:hungerChanged", ({ player, value, previous }) => {
+  if (previous > 30 && value <= 30) player.sendChat("You should eat something.");
+});
+
+// 5. a feast: everyone near the table is full
+for (const p of playersAtTable) { hud.setHunger(p, 100); hud.setThirst(p, 100); }
 ```
 
 ## Performance
