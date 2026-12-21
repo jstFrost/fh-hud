@@ -171,11 +171,45 @@
   body.fx-normal .sp.lit .mt { animation:litpulse2 2.4s ease-in-out infinite; }
   @keyframes litpulse2 { 50% { opacity:.8; } }
   body.fx-lite .sp.lit .mt, body.fx-lite .sp .mt i:before, body.fx-lite .sp .ic .wv:before, body.fx-lite .gauge.low { animation:none; }
+
+  /* ===== Dark metal: the inventory's colours (brushed gold on warm black), kept thin and quiet. Last, so it wins. ===== */
+  :root { --metal:linear-gradient(135deg,#4a3a22 0%,#b8955f 18%,#f3e2b4 32%,#8c6b3e 48%,#d9bd84 64%,#5b4428 82%,#a8875a 100%);
+    --ink:#121110; --gold:#dfc17b; --gold-hi:#f6e7c1; }
+  /* Every element wears the inventory's frame: a 2px brushed-gold band, a thin black line outside, a faint gold line inside. */
+  /* bars: the pointed shape keeps its clip, so the black line comes from a tight shadow on the row */
+  .vitals .row { filter:drop-shadow(0 0 .6px #000) drop-shadow(0 0 .6px #000); }
+  .vitals .gbar { background:var(--metal); }
+  .vitals .gbar .box { left:0; right:2px; top:2px; bottom:2px; background:linear-gradient(180deg,#0c0b0a,#17130f); }
+  .vitals .gbar .box:after { box-shadow:inset 0 0 0 1px rgba(223,193,123,.2); }
+  /* broom boost meter: the same frame instead of the game's pieces */
+  .flight .meter .l, .flight .meter .m, .flight .meter .r { visibility:hidden; }
+  .flight .meter { height:16px; --h:16px; background:var(--metal); box-shadow:0 0 0 1px rgba(0,0,0,.9); }
+  .flight .meter .box { left:2px; right:2px; top:2px; bottom:2px; background:linear-gradient(180deg,#0c0b0a,#17130f); box-shadow:inset 0 0 0 1px rgba(223,193,123,.2); }
+  /* medallion: the player id on a small plate */
+  .vmed .pid { background:linear-gradient(180deg,#1d1914,#0c0b0a) padding-box, var(--metal) border-box; border:2px solid transparent; color:var(--gold-hi);
+    box-shadow:0 0 0 1px rgba(0,0,0,.9), inset 0 0 0 1px rgba(223,193,123,.2); }
+  /* needs and voice: warm black capsules, gold numbers */
+  .gauge { --rim:var(--metal); background:linear-gradient(180deg,rgba(29,25,20,.92),rgba(12,11,10,.92)) padding-box, var(--rim) border-box; border:2px solid transparent;
+    box-shadow:0 0 0 1px rgba(0,0,0,.9), inset 0 0 0 1px rgba(223,193,123,.2); }
+  .gauge .gv { color:var(--gold-hi); }
+  .gauge.low { border-color:transparent; --rim:linear-gradient(135deg,#c9602a,#ffd0a0 40%,#ff8a4a 70%,#c9602a); box-shadow:0 0 0 1px rgba(0,0,0,.9), 0 0 7px #c9602a; }
+  @keyframes need { 50% { box-shadow:0 0 0 1px rgba(0,0,0,.9), 0 0 12px #ff8a4a; } }
+  .gauge.voice.talking { border-color:transparent; box-shadow:0 0 0 1px rgba(0,0,0,.9), inset 0 0 0 1px rgba(223,193,123,.2), 0 0 7px #dfc17b; }
+  /* spell bar: gold key numbers */
+  .sp .k { color:var(--gold); }
+  .sp .base { background:var(--ink); }
+  /* spell diamonds (the shadow and the glow stay on the outer box) */
+  .sp .d { display:block; }
+  .sp .d i { position:absolute; left:50%; top:50%; width:40px; height:40px; margin:-20px 0 0 -20px; transform:rotate(45deg);
+    border:2px solid transparent; border-image:var(--metal) 1; box-shadow:0 0 0 1px rgba(0,0,0,.9), inset 0 0 6px rgba(0,0,0,.55); }
+  .sp .d i:before { content:""; position:absolute; inset:0; border:1px solid rgba(223,193,123,.2); }
+  .sets i { border-color:rgba(223,193,123,.45); }
+  .sets i.cur { background:var(--metal); border-color:var(--gold-hi); box-shadow:0 0 4px rgba(223,193,123,.5); }
 </style>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7e9c4"/><stop offset=".5" stop-color="#cfb27a"/><stop offset="1" stop-color="#8c6b3e"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a3a22"/><stop offset=".18" stop-color="#b8955f"/><stop offset=".32" stop-color="#f3e2b4"/><stop offset=".48" stop-color="#8c6b3e"/><stop offset=".64" stop-color="#d9bd84"/><stop offset=".82" stop-color="#5b4428"/><stop offset="1" stop-color="#a8875a"/></linearGradient>
   </defs></svg>
   <div id="vig"></div>
   <div class="flight" id="flight"><img class="bi" src="./img/broom.png" alt="" /><div class="gbar meter boost" id="boost"><img class="l" src="./img/hp-left.png" alt="" /><div class="m"></div><img class="r" src="./img/hp-right.png" alt="" /><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"></div></div></div></div>
@@ -191,7 +225,7 @@
       <div class="row"><div class="gbar mana" id="mana"><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"><i></i></div></div></div></div>
       <div class="row"><div class="gbar stamina" id="stamina"><div class="box"><div class="halo"></div><div class="ghost"></div><div class="fill"><i></i></div></div></div></div>
     </div>
-    <div class="vmed" id="crestbox"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" style="fill:url(#gold)"/><circle cx="60" cy="60" r="53.5" style="fill:#0f1114"/><circle cx="60" cy="60" r="50" style="fill:none;stroke:url(#gold);stroke-width:3;stroke-dasharray:1.3 3"/><circle cx="60" cy="60" r="46" style="fill:var(--hc)"/><circle cx="60" cy="60" r="43.5" style="fill:#0f1114;fill-opacity:.82"/></svg><div id="crest"></div><div class="pid" id="pid"></div></div>
+    <div class="vmed" id="crestbox"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="59" style="fill:#000;fill-opacity:.9"/><circle cx="60" cy="60" r="58" style="fill:url(#gold)"/><circle cx="60" cy="60" r="53.5" style="fill:#121110"/><circle cx="60" cy="60" r="52.5" style="fill:none;stroke:#dfc17b;stroke-opacity:.2;stroke-width:1.2"/><circle cx="60" cy="60" r="46" style="fill:var(--hc)"/><circle cx="60" cy="60" r="43.5" style="fill:#121110;fill-opacity:.82"/></svg><div id="crest"></div><div class="pid" id="pid"></div></div>
   </div>
 
 <script>
@@ -312,14 +346,14 @@ function buildSpells(d) {
   const sets = Array.isArray(d.sets) && d.sets.length > 1 ? d.sets : [];
   let html = sets.length ? `<div class="sets">${sets.map((i) => `<i class="${i === d.set ? "cur" : ""}"></i>`).join("")}</div>` : "";
   d.slots.forEach((name, i) => {
-    if (!name) { html += `<div class="sp empty"><span class="k">${(i + 1) % 10}</span><div class="base"></div><img class="d" src="./img/diamond-border.png" alt=""/></div>`; return; }
+    if (!name) { html += `<div class="sp empty"><span class="k">${(i + 1) % 10}</span><div class="base"></div><span class="d"><i></i></span></div>`; return; }
     const k = keyOf(name), loc = LOCAL[k], mk = maskKey(k);
     const hasMask = !!(loc && loc[1]);
     const fam = loc ? loc[0] : "essential";
     let ic = "";
     if (hasMask) ic = `<div class="ic" style="--m:url(./img/spells/${mk}_m.png)"><img class="g" src="./img/spells/${k}.png" alt=""/><div class="liq"><div class="wv"></div></div></div>`;
     else ic = `<div class="ic"><span class="mono">${monogram(name)}</span>${iconBase ? `<img class="g ext" data-src="${esc(iconBase + String(name).replace(/^native:/i, "").replace(/^Spell_/i, "") + ".webp")}" alt=""/>` : ""}</div>`;
-    html += `<div class="sp" data-n="${esc(name)}" data-k="${esc(spellId(k))}" style="--fc:${FAMCOL[fam]}"><span class="k">${(i + 1) % 10}</span><div class="base"></div><div class="un"></div><div class="mt"><i></i></div><div class="sm1"></div><img class="d" src="./img/diamond-border.png" alt=""/>${ic}<div class="fl"></div></div>`;
+    html += `<div class="sp" data-n="${esc(name)}" data-k="${esc(spellId(k))}" style="--fc:${FAMCOL[fam]}"><span class="k">${(i + 1) % 10}</span><div class="base"></div><div class="un"></div><div class="mt"><i></i></div><div class="sm1"></div><span class="d"><i></i></span>${ic}<div class="fl"></div></div>`;
   });
   $spells.innerHTML = html;
   $spells.querySelectorAll("img.ext").forEach((img) => { img.addEventListener("error", () => img.remove()); img.addEventListener("load", () => { const m = img.parentNode.querySelector(".mono"); if (m) m.remove(); }); img.src = img.dataset.src; });

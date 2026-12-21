@@ -1,6 +1,6 @@
 # fh-hud
 
-> **Status: pre-release (0.5.0).** It runs on a live server but is not finished: config keys and layout can still change
+> **Status: pre-release (0.6.0).** It runs on a live server but is not finished: config keys and layout can still change
 > before 1.0, and not everything has been tested in every situation. Feedback is welcome.
 
 A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothing but ArcaneMP (1.17 or newer). It replaces the game's HUD (the minimap stays, and every native element can be switched back on in the config) with:
@@ -67,7 +67,7 @@ Set `stamina.enabled` or `hunger.enabled` to `false` to switch a system (and its
 | `hunger.saveEverySeconds` | how often values are written to `data/fh-hud/players.json` |
 | `voiceRing` | the ground ring after `N`: `enabled`, how long it stays (`seconds`) and how thick the line is |
 
-The voice ranges (2 / 5 / 10 / 25 / 50 m) and the key `N` are fixed in the code; other scripts can read the choice with `getVoiceRange` or the event below.
+The voice ranges (2 / 5 / 10 / 25 / 50 m, starting at 10 m) and the key `N` are fixed in the code. The server applies the chosen one to the voice chat (`Voice.setPlayerRange`), whatever voice tier the player is on; other scripts can read the choice with `getVoiceRange` or the event below.
 
 ## Native HUD elements
 
@@ -182,7 +182,7 @@ function eat(player) { hud.addHunger(player, 25); }
 
 // react to the HUD
 Events.on("fh-hud:starving", ({ player }) => player.sendChat("Your stomach growls."));
-Events.on("fh-hud:voiceRangeChanged", ({ player, level, meters }) => { /* e.g. scale your voice-chat radius */ });
+Events.on("fh-hud:voiceRangeChanged", ({ player, level, meters }) => { /* the voice chat already carries this far */ });
 ```
 
 ## Events and exports (reference)

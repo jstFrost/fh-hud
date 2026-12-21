@@ -431,7 +431,7 @@
   });
 
   // ---- voice range: N cycles 2 / 5 / 10 / 25 / 50 m. Shown by the HUD, announced to other scripts. ----
-  // Nothing in the game's voice API sets a range yet, so this only emits the events; when one exists, hook it in setVoiceRange.
+  // The server applies it to the voice chat (Voice.setPlayerRange) when it gets fh-hud:voiceRange.
   const VOICE_RANGES = [2, 5, 10, 25, 50].map((m) => ({ name: `${m} m`, meters: m }));
   let voiceLevel = 3;
   // A ring on the ground around the player, for a few seconds after the range changes: how far people can really hear you.

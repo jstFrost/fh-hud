@@ -164,7 +164,16 @@ const NAMETAGS = { visible: config.nametags.visible !== false, health: config.na
 const BROOM_CROSSHAIR = config.broomCrosshair === true;
 const ICON_BASE = /^https:\/\/[^\s"'<>]{1,200}$/.test(String(config.iconBase || "")) ? String(config.iconBase) : "";
 const HOUSES = ["gryffindor", "slytherin", "ravenclaw", "hufflepuff"];
-const VOICE_METERS = [2, 5, 10, 25, 50];
+const VOICE_METERS = [2, 5, 10, 25, 50], VOICE_START = 3;
+// The level each connected player chose with N. It belongs to the connection, like the range itself: the client keeps showing it
+// when the character changes.
+const voiceLevels = new Map();
+const voiceLevel = (player) => voiceLevels.get(player.id) || VOICE_START;
+// How far the voice really carries. The game counts in centimetres; its own range (25 m up to ArcaneMP 1.18, 7 m since 1.19) no longer matters.
+function setVoiceReach(player, centimetres) {
+  try { if (typeof Voice === "object" && Voice) Voice.setPlayerRange(player, centimetres); } catch (e) { logger.warn(`Voice range failed: ${messageOf(e)}`); }
+}
+const applyVoice = (player) => setVoiceReach(player, VOICE_METERS[voiceLevel(player) - 1] * 100);
 
 // ---- players and storage
 const allPlayers = () => { try { return PlayerManager.getAll() || []; } catch (_) { return []; } };
@@ -272,8 +281,9 @@ async function loadState(player, character) {
     const now = character ? owner : ownerOf(player);
     if (!now || now.key !== owner.key || !online(player)) return;   // left or switched character while we waited
     value = Math.max(0, Math.min(100, value));
-    const st = { player, key: owner.key, value, sent: Math.round(value), lastStarve: 0, thirst, sentThirst: Math.round(thirst), lastDry: 0, damaged: false, cap: 0, noRecovery: false, house, voice: 3, sentJson: "", timer: null, lastSave: Date.now() };
+    const st = { player, key: owner.key, value, sent: Math.round(value), lastStarve: 0, thirst, sentThirst: Math.round(thirst), lastDry: 0, damaged: false, cap: 0, noRecovery: false, house, voice: voiceLevel(player), sentJson: "", timer: null, lastSave: Date.now() };
     states.set(player.id, st);
+    applyVoice(player);
     remember(st);
     queueSend(player, 0);
   })().finally(() => loading.delete(player.id));
@@ -492,17 +502,20 @@ function onClient(name, handler, maxLength) {
 }
 onClient("hello", (player) => {
   const st = states.get(player.id);
-  if (st) { st.sentJson = ""; queueSend(player, 0); return; }
+  voiceLevels.delete(player.id);   // a client that has just started shows the first level again
+  if (st) { st.voice = VOICE_START; applyVoice(player); st.sentJson = ""; queueSend(player, 0); return; }
   // the client (re)loaded before the first send: load now
   return loadState(player).then(() => { if (!states.has(player.id) && !waitingLogged.has(player.id)) { waitingLogged.add(player.id); logger.info(`#${player.id}: HUD waits (no active character, or no account id yet)`); } });
 }, 256);
-// The player's own voice range (key N). It is only a claim about themselves: clamped and announced for voice scripts.
+// The player's own voice range (key N): one of the fixed levels, applied to the voice chat and announced to other scripts.
 onClient("voiceRange", (player, v) => {
   const st = states.get(player.id);
   const level = intIn(v.level, 1, VOICE_METERS.length);
   if (!st || level === null) return;
   if (st.voice === level) return;
   st.voice = level;
+  voiceLevels.set(player.id, level);
+  applyVoice(player);
   emit("fh-hud:voiceRangeChanged", { player, level, meters: VOICE_METERS[level - 1] });
 }, 256);
 // Staff only: the native HUD group dump of /hudgroups. Size and line count are capped, control characters removed.
@@ -530,6 +543,7 @@ Events.on("playerDisconnect", (player) => {
   if (!player) return;
   dropState(player, true);
   loading.delete(player.id);
+  voiceLevels.delete(player.id);
   waitingLogged.delete(player.id);
   limiter.forget(player.id);
   flushStore();
@@ -542,6 +556,7 @@ Events.on("hmp:houses:changed", (payload) => {
 Events.on("resourceStop", (name) => {
   if (name !== "fh-hud") return;
   clearInterval(storeTimer);
+  for (const p of allPlayers()) setVoiceReach(p, 0);   // back to the game's own range
   for (const st of states.values()) { remember(st); if (st.noRecovery) { try { st.player.setHealthRecovery(true); } catch (_) {} } }
   flushStore();
 });
