@@ -1,14 +1,14 @@
 # fh-hud
 
-> **Status: pre-release (0.6.0).** It runs on a live server but is not finished: config keys and layout can still change
-> before 1.0, and not everything has been tested in every situation. Feedback is welcome.
+> **Version 1.0.0.** Feedback and bug reports are welcome: open an issue or write on [Discord](https://discord.gg/GCX8B5fms).
 
 A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothing but ArcaneMP (1.17 or newer). It replaces the game's HUD (the minimap stays, and every native element can be switched back on in the config) with:
 
-- **Health** and **stamina** bars, **hunger** and **thirst** capsules and a **voice range** capsule (2 / 5 / 10 / 25 / 50 m, key `N`).
+- **Health** and **stamina** as the two halves of one ring around the house crest (health on the right), always visible, like the **mana** bar under the spells; **thirst**, **hunger** and **voice range** rings (2 / 5 / 10 / 25 / 50 m, key `N`) beside the minimap. No values are written on the HUD: bars and rings show them.
+- A **mana** bar under the spells. A spell that costs more mana than is left is greyed out.
 - A **ring on the ground** around the player for a few seconds whenever the voice range changes, so everyone sees how far they can really be heard (only the player who pressed `N` sees it).
-- The player's **house crest** (in a medallion beside the health and stamina bars) and **player id**; a neutral crest when there is no house.
-- A **spell bar** (the game's four diamonds, with the set marker) with cooldowns that fill like the game's own, and sustained-spell highlighting.
+- The player's **house crest** (inside the health and stamina ring) and, with `showPlayerId`, the **player id** under it; a neutral crest when there is no house.
+- A **spell bar** (the game's four diamonds, with the number of the set) whose colour rises back during a cooldown, and sustained-spell highlighting.
 - A **flight HUD** with the boost meter while mounted.
 
 | System | What it does |
@@ -54,8 +54,8 @@ Set `stamina.enabled` or `hunger.enabled` to `false` to switch a system (and its
 |---|---|
 | `native`, `nametags`, `broomCrosshair` | the game's and ArcaneMP's own elements, see below |
 | `keepGroups` | older form, still read: groups whose name contains one of these stay visible. A key in `native` wins over it. |
-| `layout.hud` | health / stamina and the house medallion: `x`, `y` pixels from the top-left corner, `s` scale |
-| `layout.bar` | the spell bar: `x`, `y` pixels from the bottom-right corner, `s` scale |
+| `layout.hud` | health / stamina and the house medallion: `x`, `y` pixels from the top-left corner, `s` scale (everything also grows with the height of the screen) |
+| `layout.bar` | the spell bar: `x`, `y` pixels from the bottom-right corner, `s` scale (everything also grows with the height of the screen) |
 | `stamina.max` | size of the bar |
 | `stamina.sprintPerSecond` / `dodgeCost` | what sprinting (per second) and each dodge take |
 | `stamina.regenPerSecond` / `regenDelaySeconds` | how fast it comes back, and the pause after sprinting or dodging |
@@ -257,9 +257,9 @@ for (const p of playersAtTable) { hud.setHunger(p, 100); hud.setThirst(p, 100); 
 ## Performance
 
 - One 100 ms loop on the client instead of five timers; health is read every 200 ms and sent only when it changes.
-- Spells are not polled: the game's own events (`spellLoadoutChanged`, `spellAssignment`, `spellCooldownChanged`) say when to read, and the page counts cooldowns down by itself.
+- Spells are not polled: the game's own events (`spellLoadoutChanged`, `spellAssignment`, `spellCooldownChanged`) say when to read, and the page counts cooldowns down by itself. A cast starts two cooldowns (the game's own, then the one from `nativeCooldowns` in `hmp-spells` a moment later), so the colour stays at the bottom for the first second and then rises once.
 - The page repaints only what changed, each kind of data has its own channel, and nothing is sent while a full-screen page covers the HUD.
-- `effects`: `normal` (default) keeps the look but drops the animations that repaint every frame; `full` is the original, `lite` is almost still (a handful of animations).
+- `effects`: `lite` stops every animation that runs by itself; `normal` (default) and `full` look the same.
 - Spell icons are all local. The server never makes players' clients call a third-party site (unless you set `iconBase` yourself).
 
 ## Security

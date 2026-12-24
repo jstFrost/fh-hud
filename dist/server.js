@@ -23,6 +23,21 @@ const soft = (name) => {
   try { const api = Imports.get(name); return api && Object.keys(api).length ? api : null; } catch (_) { return null; }
 };
 
+// The short number people see and type (1, 2, 3...): the lowest free one, kept for as long as the player is connected.
+// player.id is ArcaneMP's own and grows to eleven digits after a reconnect. The number lives on the player, so scripts
+// that use it agree on it whichever of them asks first, and each works without the others.
+const shownId = (player) => {
+  try {
+    const own = player.state.get("fhId");
+    if (own) return own;
+    const used = new Set(PlayerManager.getAll().filter((p) => p && p.id !== player.id && p.connected !== false).map((p) => p.state.get("fhId")));
+    let n = 1;
+    while (used.has(n)) n += 1;
+    player.state.set("fhId", n);
+    return n;
+  } catch (_) { return player.id; }
+};
+
 // ---- configuration
 const CONFIG_FILE = path.resolve(process.cwd(), process.env.FH_HUD_CONFIG || "data/fh-hud.json");
 // The game's HUD groups (Hud.groups()). true: left to the game. false: hidden by fh-hud.
@@ -244,7 +259,7 @@ async function deliver(player) {
   const house = await houseFrom(player, st);
   if (states.get(player.id) !== st) return;
   const payload = {
-    playerId: player.id, showId: config.showPlayerId !== false, features: { hunger: hungerCfg.enabled, thirst: thirstCfg.enabled, stamina: stamina.enabled, mana: mana.enabled },
+    playerId: shownId(player), showId: config.showPlayerId !== false, features: { hunger: hungerCfg.enabled, thirst: thirstCfg.enabled, stamina: stamina.enabled, mana: mana.enabled },
     hunger: Math.round(st.value), hungerCfg: { confusionAt: hungerCfg.confusionAt },
     thirst: Math.round(st.thirst), thirstCfg: { confusionAt: thirstCfg.confusionAt }, stamina, mana, house, layout, keepGroups: KEEP_GROUPS,
     native: NATIVE, nametags: NAMETAGS, broomCrosshair: BROOM_CROSSHAIR,
@@ -476,10 +491,11 @@ async function runCommand(player, cmd, args) {
   if (cmd === "hudtest") return void send(player, "fh-hud:test", { what: text(args[0], 20) });
   if (cmd === "hudgroups") return void send(player, "fh-hud:groups", { seconds: num(args[0], 0, 30, 0) });
   if (cmd === "hudhouse") {
-    const target = args[1] ? allPlayers().find((p) => String(p.id) === String(args[1]).replace(/^#/, "")) : player;
+    const wanted = text(args[1], 30).replace(/^#/, "");
+    const target = args[1] ? allPlayers().find((p) => String(shownId(p)) === wanted) || allPlayers().find((p) => String(p.id) === wanted) : player;
     if (!target) return reply(player, `Player '${text(args[1], 30)}' not found.`);
     const want = lower(args[0]);
-    if (!want) return reply(player, `House of #${target.id}: ${getHouse(target) || "none"}. Usage: /hudhouse <gryffindor|slytherin|ravenclaw|hufflepuff|none> [player id]`);
+    if (!want) return reply(player, `House of #${shownId(target)}: ${getHouse(target) || "none"}. Usage: /hudhouse <gryffindor|slytherin|ravenclaw|hufflepuff|none> [player id]`);
     return reply(player, setHouse(target, want === "none" ? null : want) ? `House set to ${want}.` : "Unknown house, or that player has no active character.");
   }
 }

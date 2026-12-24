@@ -134,6 +134,7 @@
     return {
       hunger: Number(s.hunger), thirst: Number(s.thirst), features: s.features || {}, playerId: s.playerId, showId: s.showId !== false, house: s.house || null,
       effects: s.effects || "normal", iconBase: s.iconBase || "", layout: s.layout || null,
+      costs: manaCfg().enabled === false ? {} : parse(manaCfg().costs),   // a spell the player cannot pay for is greyed out
     };
   }
 
@@ -469,7 +470,10 @@
   // ---- other pages: a full-screen page of ours (menu, map, inventory, wardrobe...) tells the HUD to step aside with the client event fh-hud:cover { held } ----
   // No polling: the HUD only reacts to that event. While it is covered nothing is sent to the page.
   Events.on("fh-hud:cover", (raw) => {
-    const held = parse(raw).held === true;
+    const said = parse(raw), held = said.held === true;
+    // A page that hid the native groups itself (fh-characters) hands them over still hidden: we show the ones left to the game and keep the rest.
+    if (held) { try { Events.emit("fh-hud:here", "{}"); } catch (_) {} }
+    if (Array.isArray(said.release)) { for (const g of said.release) hidden.add(String(g)); if (shown) { sweep(false); startBurst(); } }
     if (held === covered) return;
     covered = held;
     if (!shown || view < 0) return;
