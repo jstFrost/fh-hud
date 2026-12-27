@@ -1,8 +1,8 @@
 # fh-hud
 
-> **Version 1.1.0.** Feedback and bug reports are welcome: open an issue or write on [Discord](https://discord.gg/GCX8B5fms).
+> **Version 1.1.1.** Feedback and bug reports are welcome: open an issue or write on [Discord](https://discord.gg/GCX8B5fms).
 
-A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothing but ArcaneMP (1.17 or newer). It replaces the game's HUD (the minimap, the crosshair, the enemies' health bars and the interaction prompts stay, and every native element has its own switch in the config) with:
+A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothing but ArcaneMP (1.17 or newer). It replaces the game's HUD (the minimap, the crosshair, the enemies' health bars, the combat and no-fly warnings and the interaction prompts stay, and every native element has its own switch in the config) with:
 
 - **Health** and **stamina** as the two halves of one ring around the house crest (health on the right), always visible, like the **mana** bar under the spells; **thirst**, **hunger** and **voice range** rings (2 / 5 / 10 / 25 / 50 m, key `N`) beside the minimap. No values are written on the HUD: bars and rings show them.
 - A **mana** bar under the spells. A spell that costs more mana than is left is greyed out.
@@ -71,9 +71,9 @@ The voice ranges (2 / 5 / 10 / 25 / 50 m, starting at 10 m) and the key `N` are 
 
 ## Native HUD elements
 
-`native` has one switch per HUD group of the game. `true` leaves the element to the game (the player's own HUD settings still apply), `false` hides it. On by default: `Minimap`, `Reticles`, `LockonReticle`, `NPCHealthMeter`, `BossHealthMeter` and `Interaction`; everything else is `false`. A key you leave out keeps its default. Names are not case sensitive, and the server log warns about a name it does not know. A config written by this version lists every key; in an older one, add the `native` section by hand.
+`native` has one switch per HUD group of the game. `true` leaves the element to the game (the player's own HUD settings still apply), `false` hides it. On by default: `Minimap`, `Reticles`, `LockonReticle`, `NPCHealthMeter`, `BossHealthMeter`, `DamageIndicatorPanel`, `CombatParry`, `Interaction`, `NoFlyHud` and `NoDismountIcon`; everything else is `false`. A key you leave out keeps its default. Names are not case sensitive, and the server log warns about a name it does not know. A config written by this version lists every key; in an older one, add the `native` section by hand.
 
-**Updating from 1.0.0:** your `data/fh-hud.json` is never changed, and it has these keys written as `false`. To get the new defaults set `Reticles`, `LockonReticle`, `NPCHealthMeter`, `BossHealthMeter` and `Interaction` to `true` in it, then restart the resource.
+**Updating from an older version:** your `data/fh-hud.json` is never changed, and it has these keys written as `false`. To get the new defaults set `Reticles`, `LockonReticle`, `NPCHealthMeter`, `BossHealthMeter`, `DamageIndicatorPanel`, `CombatParry`, `Interaction`, `NoFlyHud` and `NoDismountIcon` to `true` in it, then restart the resource.
 
 The descriptions come from the game's group names: check in game the ones that matter to you (`/hudtest native` shows everything at once, `/hudgroups` lists the groups in the server log).
 
@@ -84,8 +84,8 @@ The descriptions come from the game's group names: check in game the ones that m
 | `LockonReticle` | lock-on marker on a target (**on by default**) |
 | `NPCHealthMeter` | health bar of enemies (**on by default**) |
 | `BossHealthMeter` | boss / duel opponent health bar (**on by default**) |
-| `DamageIndicatorPanel` | damage indicator |
-| `CombatParry` | parry warning |
+| `DamageIndicatorPanel` | damage indicator: where a hit comes from (**on by default**) |
+| `CombatParry` | parry warning (**on by default**) |
 | `CombatBreakout` | breakout prompt |
 | `ComboHud` | combo counter |
 | `ComboHelper` | combo hints |
@@ -103,8 +103,8 @@ The descriptions come from the game's group names: check in game the ones that m
 | `Interaction` | interaction prompts, such as `F` on a door or a chest (**on by default**) |
 | `LookAtWidget` | label of what you look at |
 | `HintHud` | hints |
-| `NoFlyHud` | no-fly zone warning |
-| `NoDismountIcon` | cannot-dismount icon |
+| `NoFlyHud` | no-fly zone warning (**on by default**) |
+| `NoDismountIcon` | cannot-dismount icon (**on by default**) |
 | **Notifications** | |
 | `NotificationPanel` | notifications |
 | `TextNotificationPanel` | text notifications |
