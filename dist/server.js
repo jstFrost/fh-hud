@@ -43,13 +43,13 @@ const CONFIG_FILE = path.resolve(process.cwd(), process.env.FH_HUD_CONFIG || "da
 // The game's HUD groups (Hud.groups()). true: left to the game. false: hidden by fh-hud.
 const NATIVE_DEFAULTS = {
   // aiming and combat
-  Reticles: false, LockonReticle: false, NPCHealthMeter: false, BossHealthMeter: false, DamageIndicatorPanel: false,
+  Reticles: true, LockonReticle: true, NPCHealthMeter: true, BossHealthMeter: true, DamageIndicatorPanel: false,
   CombatParry: false, CombatBreakout: false, ComboHud: false, ComboHelper: false, FinisherMeter: false,
   DuelTechniques: false, AncientMagicHud: false,
   // spells and items
   ActionRing: false, PCActionRing: false, QuickItemHud: false, QuickHealthActions: false,
   // exploring and interacting
-  Minimap: true, Beacons: false, Interaction: false, LookAtWidget: false, HintHud: false, NoFlyHud: false, NoDismountIcon: false,
+  Minimap: true, Beacons: false, Interaction: true, LookAtWidget: false, HintHud: false, NoFlyHud: false, NoDismountIcon: false,
   // notifications
   NotificationPanel: false, TextNotificationPanel: false, SpecialItemNotification: false, SilverItemNotification: false,
   NewZoneNotification: false, OutofAreaNotification: false, OwlMailNotification: false, UnreadMailIcon: false,
@@ -116,7 +116,7 @@ function loadConfig() {
     ...DEFAULTS, ...s,
     // Only what the owner wrote: the written keys win over keepGroups, the older way of keeping groups visible.
     native: plain(s.native),
-    keepGroups: s.keepGroups === undefined ? ["MiniMap"] : s.keepGroups,
+    keepGroups: s.keepGroups === undefined ? Object.keys(NATIVE_DEFAULTS).filter((g) => NATIVE_DEFAULTS[g]) : s.keepGroups,
     nametags: { ...DEFAULTS.nametags, ...plain(s.nametags) },
     adminGroup: { ...DEFAULTS.adminGroup, ...plain(s.adminGroup) },
     layout: { hud: { ...DEFAULTS.layout.hud, ...plain(plain(s.layout).hud) }, bar: { ...DEFAULTS.layout.bar, ...plain(plain(s.layout).bar) } },
