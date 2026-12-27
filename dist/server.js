@@ -43,13 +43,13 @@ const CONFIG_FILE = path.resolve(process.cwd(), process.env.FH_HUD_CONFIG || "da
 // The game's HUD groups (Hud.groups()). true: left to the game. false: hidden by fh-hud.
 const NATIVE_DEFAULTS = {
   // aiming and combat
-  Reticles: true, LockonReticle: true, NPCHealthMeter: true, BossHealthMeter: true, DamageIndicatorPanel: true,
+  Reticles: true, LockonReticle: true, NPCHealthMeter: true, BossHealthMeter: true, DamageIndicatorPanel: false,
   CombatParry: true, CombatBreakout: false, ComboHud: false, ComboHelper: false, FinisherMeter: false,
   DuelTechniques: false, AncientMagicHud: false,
   // spells and items
   ActionRing: false, PCActionRing: false, QuickItemHud: false, QuickHealthActions: false,
   // exploring and interacting
-  Minimap: true, Beacons: false, Interaction: true, LookAtWidget: false, HintHud: false, NoFlyHud: true, NoDismountIcon: true,
+  Minimap: true, Beacons: false, Interaction: true, LookAtWidget: false, HintHud: false, NoFlyHud: false, NoDismountIcon: false,
   // notifications
   NotificationPanel: false, TextNotificationPanel: false, SpecialItemNotification: false, SilverItemNotification: false,
   NewZoneNotification: false, OutofAreaNotification: false, OwlMailNotification: false, UnreadMailIcon: false,
