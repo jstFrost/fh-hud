@@ -1,6 +1,6 @@
 # fh-hud
 
-> **Version 1.1.2.** Feedback and bug reports are welcome: open an issue or write on [Discord](https://discord.gg/GCX8B5fms).
+> **Version 1.1.2.** Feedback and bug reports are welcome: open an issue or write on [Discord](https://discord.gg/85mqp5gXMh).
 
 A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothing but ArcaneMP (1.17 or newer). It replaces the game's HUD (the minimap, the crosshair, the enemies' health bars, the parry warning and the interaction prompts stay, and every native element has its own switch in the config) with:
 
