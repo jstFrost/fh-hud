@@ -3,7 +3,7 @@
 // It needs nothing but ArcaneMP. Other resources are used only when they are there:
 //   hmp-core    -> one hunger value per character instead of one per account; staff by group
 //   hmp-houses  -> the house crest follows the player's house
-//   hmp-admin   -> staff permissions for the test commands
+//   hmp-admin, afk-adminmenu -> staff permissions for the test commands
 // The client is not trusted: it can only say "hello" and report its own voice range.
 //   Stamina is run by the player's own client (only it sees the keys), so it is presentation plus a soft limit.
 //   Hunger and thirst are run here: the server owns the values, keeps them per character and takes the health at 0.
@@ -63,7 +63,7 @@ const DEFAULTS = {
   native: NATIVE_DEFAULTS,   // one switch per native HUD group
   nametags: { visible: true, health: true, self: false },   // ArcaneMP nametags over heads: names and bars, health bar, your own
   broomCrosshair: false,     // ArcaneMP's crosshair while riding a broom
-  admins: [],                // accountIds that may use the test commands (hmp-core groups and hmp-admin are honoured too)
+  admins: [],                // accountIds that may use the test commands (hmp-core groups, hmp-admin and afk-adminmenu are honoured too)
   adminGroup: { key: "admin", minimumGrade: 1 },   // hmp-core group that counts as staff
   effects: "normal",         // "full": every animation. "normal": without the ones that repaint every frame. "lite": almost still.
   showPlayerId: true,        // the player id under the crest
@@ -386,6 +386,15 @@ setInterval(() => {
   }
 }, 1000);
 
+// A death, whatever caused it, fills the stomach and quenches the thirst: nobody comes back only to starve again.
+Events.on("playerDied", (player) => {
+  const st = player && states.get(player.id);
+  if (!st) return;
+  st.damaged = false;   // the new life starts with its natural health recovery
+  setHunger(player, 100);
+  setThirst(player, 100);
+});
+
 // ---- stamina (run by the client; these only set or add)
 function setStamina(player, value) {
   const n = numeric(value);
@@ -462,7 +471,8 @@ async function isStaff(player) {
   if (core && core.groups) { try { if (await core.groups.has(player, config.adminGroup.key, config.adminGroup.minimumGrade)) return true; } catch (_) {} }
   const admin = soft("hmp-admin");
   if (admin && admin.permissions) { try { if (await admin.permissions.has(player, "admin.environment")) return true; } catch (_) {} }
-  return false;
+  const menu = soft("afk-adminmenu");
+  try { return Boolean(menu) && await menu.admin.can(player, "world") === true; } catch (_) { return false; }
 }
 const shown = (n) => `${Math.round(n * 10) / 10}`;
 const COMMANDS = new Set(["hunger", "thirst", "mana", "stamina", "hudtest", "hudgroups", "hudhouse"]);

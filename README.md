@@ -1,6 +1,6 @@
 # fh-hud
 
-> **Version 1.1.2.** Feedback and bug reports are welcome: open an issue or write on [Discord](https://discord.gg/85mqp5gXMh).
+> **Version 1.1.3.** Feedback and bug reports are welcome: open an issue or write on [Discord](https://discord.gg/85mqp5gXMh).
 
 A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothing but ArcaneMP (1.17 or newer). It replaces the game's HUD (the minimap, the crosshair, the enemies' health bars, the parry warning and the interaction prompts stay, and every native element has its own switch in the config) with:
 
@@ -14,7 +14,7 @@ A standalone HUD for [ArcaneMP](https://docs.arcane.mp/) servers. It needs nothi
 | System | What it does |
 |---|---|
 | **Stamina** | Sprinting drains it, dodging costs it, it comes back. At 0 you cannot sprint or dodge until it recovers. Nothing is spent while mounted. Run by the player's own client (only it sees the keys), so treat it as game feel, not as anti-cheat. |
-| **Hunger** | Runs on the server, one value per character (per account without hmp-core), saved in `data/fh-hud/players.json`. 100 lasts `hunger.hours` (4 h). At or below `confusionAt` (10) the screen gets a slow confusion effect; at 0 you lose health over time. Health lost to starvation does not regenerate until something else heals you. A dead player does not get hungrier. |
+| **Hunger** | Runs on the server, one value per character (per account without hmp-core), saved in `data/fh-hud/players.json`. 100 lasts `hunger.hours` (4 h). At or below `confusionAt` (10) the screen gets a slow confusion effect; at 0 you lose health over time. Health lost to starvation does not regenerate until something else heals you. A dead player does not get hungrier, and any death restores hunger and thirst to 100. |
 
 ## Install
 
@@ -27,6 +27,7 @@ Used **when they are running** (never required):
 | `hmp-core` | Hunger is kept per character instead of per account; staff by group. |
 | `hmp-houses` | The crest follows the player's house. Without it use `/hudhouse` or the `setHouse` export. |
 | `hmp-admin` | Staff by permission (`admin.environment`) for the test commands. |
+| `afk-adminmenu` | Staff by permission (`world`: its `admin` and `owner`) for the test commands. |
 
 ## Config (`data/fh-hud.json`, written with defaults on first start; every key is optional)
 
@@ -151,7 +152,7 @@ Everything goes back to how it was when the resource stops or the character is u
 ## Staff
 
 Test commands: `/hunger [set|add <n>]`, `/thirst [set|add <n>]`, `/stamina set|add <n>`, `/hudhouse <house|none> [player id]`, `/hudtest native|stamina|off`, `/hudgroups [seconds]`.
-Allowed: accountIds in `admins` (the server log prints your accountId when you are refused), the hmp-core group `adminGroup` (default `admin`, grade 1), or the `admin.environment` permission of hmp-admin.
+Allowed: accountIds in `admins` (the server log prints your accountId when you are refused), the hmp-core group `adminGroup` (default `admin`, grade 1), the `admin.environment` permission of hmp-admin, or the `world` permission of afk-adminmenu.
 
 ## API for other resources
 
